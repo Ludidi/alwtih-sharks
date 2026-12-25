@@ -6,6 +6,14 @@
 
 <p align="center">🦈 用 <a href="https://github.com/ALwith-ai/alwith-u">ALwith U</a> 养了条桌面鲨鱼。每次我写出 bug，它都给我竖大拇指。</p>
 
+## 自己构建
+
+在 GitHub 的 **Actions → Build ALwith Sharks → Run workflow** 里选择分支和平台。版本号留空时沿用项目版本，也可以填写 `0.2.0` 这样的版本号，仅本次构建生效。
+
+构建成功后，从运行页面的 **Artifacts** 下载安装包和 SHA-256 校验文件。macOS 提供 Apple Silicon 版 DMG，Windows 提供 x64 版安装程序。产物保留 7 天。公开仓库的产物可被其他用户下载，取消勾选「上传安装包供下载」即可仅验证构建。
+
+工作流不创建 Release，不写回仓库，也不使用个人签名证书或进行 Apple 公证。
+
 ## 本地开发
 
 安装 Bun、Rust 和对应平台的原生构建工具后，在项目根目录运行以下命令。
@@ -38,7 +46,7 @@ fab build  # Build the desktop app and installer using local signing settings
 
 `fab tauri` is an alias for `fab dev`; `fab u` is an alias for `fab upgrade`. Dependency updates change lockfiles and do not require a Git remote. Commands run from this project's directory and stop on failure. Tauri's hooks stage the published Runtime and build or serve the frontend. No maintainer checkout is required.
 
-The template stages macOS Apple Silicon and Windows x64 binaries. Windows uses NSIS for local installer builds; the optional release workflow below currently covers macOS only.
+The template stages macOS Apple Silicon and Windows x64 binaries. Windows uses NSIS for installer builds.
 
 Fabric is optional: `bun run app-config` followed by `bun run dev:tauri` or `bun run tauri build` uses the same workflow.
 
