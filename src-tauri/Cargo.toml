@@ -1,0 +1,52 @@
+[package]
+name = "alwith-sharks"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+name = "alwith_app"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "alwith-sharks"
+path = "src/main.rs"
+
+[features]
+# Debug-only automation bridge for the tauri-hasgard CLI and MCP server; release builds never include it.
+hasgard-testing = ["dep:tauri-plugin-hasgard"]
+
+[build-dependencies]
+tauri-build = { version = "3.0.0-alpha.5", features = [] }
+
+[dependencies]
+alwith-desktop-shell = { version = "0.6", default-features = false }
+alwith-api = "0.6"
+alwith-chat = "0.6"
+alwith-store = "0.6"
+alwith-fs = "0.6"
+alwith-auth = "0.6"
+alwith-extension = "0.6"
+log = "0.4"
+flate2 = "1.1"
+reqwest = { version = "0.13", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "3.0.0-alpha.7", features = ["protocol-asset"] }
+tauri-plugin-dialog = { version = "3.0.0-alpha.4", default-features = false, features = ["xdg-portal"] }
+tauri-plugin-http = "3.0.0-alpha.3"
+tauri-plugin-log = "3.0.0-alpha.3"
+tauri-plugin-os = "3.0.0-alpha.3"
+tauri-plugin-opener = "3.0.0-alpha.3"
+tauri-plugin-hasgard = { version = "0.8.6", optional = true, features = ["wry"] }
+tauri-runtime-wry = "3.0.0-alpha.7"
+tokio = { version = "1", features = ["full"] }
+alwith-terminal = "0.6"
+tempfile = "3.27"
+keepawake = "0.6"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-app-kit = { version = "0.3", default-features = false, features = ["NSPasteboard", "NSPasteboardItem"] }
+
+# The terminal Tauri transport ships in the published npm package.
+[patch.crates-io]
+alwith-terminal = { path = "../node_modules/@alwith/module-terminal/rust" }

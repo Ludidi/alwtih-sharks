@@ -1,0 +1,15 @@
+{
+  "extends": "@nyssance/tsconfig",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "types": ["bun"],
+    "paths": {
+      "@/*": [
+        "./src/*",
+        "./node_modules/@nyssance/reui/dist/vega/*",
+        "./node_modules/@nyssance/shadcn/dist/vega/*"
+      ]
+    }
+  },
+  "include": ["src", "scripts", "vite.config.ts", "tests/**/*.test.ts"]
+}

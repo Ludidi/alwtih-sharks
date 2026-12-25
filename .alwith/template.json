@@ -1,0 +1,536 @@
+{
+  "generator": "create-alwith",
+  "version": "0.6.6",
+  "preset": "chat",
+  "auth": "alwith",
+  "updates": null,
+  "bun": "1.4.5",
+  "shadcn": "^4.24.1",
+  "registry": [
+    {
+      "name": "login",
+      "sha256": "6fb56b96fc53af59deb6a7d6151da2793b279c3c54e5e2da9794b247d274baac"
+    },
+    {
+      "name": "chat",
+      "sha256": "4cb647039b0b2565408731d3b4eaa3da992147c059ab4e2a0bc601f9725fe656"
+    },
+    {
+      "name": "sidebar",
+      "sha256": "39ee005c59c893df5457000a0d3be2fb4dc045653fc0f2758fc41f746146a686"
+    },
+    {
+      "name": "shell",
+      "sha256": "6d9ccf382d7361a3c57294d291ebff0d909a8707bf695c988aa494fb79441bc6"
+    },
+    {
+      "name": "settings",
+      "sha256": "e1f9aaa12a097a2d5c3b9d1ef87fa7737e0f986d030499ed36e45c2f64dab308"
+    }
+  ],
+  "files": [
+    {
+      "path": ".codex/config.toml",
+      "owner": "user",
+      "source": "template",
+      "sha256": "0cf8af363b1ed09671ae5d93e9e7c66d3329a3fd62ca1283ab45c85c662d34aa"
+    },
+    {
+      "path": ".gitignore",
+      "owner": "user",
+      "source": "template",
+      "sha256": "0f8f05b0546c0da2c7ed56acf23d68126e11c1274f3ba6b0a35d00c139d6f8a6"
+    },
+    {
+      "path": ".mcp.json",
+      "owner": "user",
+      "source": "template",
+      "sha256": "23ed2a858cf9c4723875868532aedf28072dad137f40817b10690a3ecd82eacc"
+    },
+    {
+      "path": "AGENTS.md",
+      "owner": "user",
+      "source": "template",
+      "sha256": "91efe2d357dcdf954cc99b24b1062e7f40ebb8a39ffa0433da439aaef2457271"
+    },
+    {
+      "path": "LICENSE",
+      "owner": "user",
+      "source": "template",
+      "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0"
+    },
+    {
+      "path": "LICENSES/ALwith-U-Apache-2.0.txt",
+      "owner": "user",
+      "source": "template",
+      "sha256": "3f165d52a652a6caff7a5a1e8934f04eec4bbd06198cf60ecc350d62852ace42"
+    },
+    {
+      "path": "LICENSES/shadcn-MIT.txt",
+      "owner": "user",
+      "source": "template",
+      "sha256": "1564074e13439397221ffd522e2e504d56561994a23d371aa5e3ad43e4f5423f"
+    },
+    {
+      "path": "README.md",
+      "owner": "user",
+      "source": "template",
+      "sha256": "738bd2dbc107821368b0810be58b4546e0eaf4a4f611f72e2678ddd840d238c4"
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.md",
+      "owner": "user",
+      "source": "template",
+      "sha256": "9013d5bd61dbb3b44494b4bc30bec3f48c8fa9e6e95f1860f424e5c5a907ac07"
+    },
+    {
+      "path": "alwith.app.json",
+      "owner": "user",
+      "source": "input",
+      "sha256": "568103ebabe0576486a11f96f8db706a4700ce89ba0f3b50c4406211bd20b148"
+    },
+    {
+      "path": "alwith.app.schema.json",
+      "owner": "user",
+      "source": "template",
+      "sha256": "eff0fd67474e7cd394c4aae4a7445a9df23ac43283d1d247f660facfd26fd990"
+    },
+    {
+      "path": "assets/icon.svg",
+      "owner": "user",
+      "source": "template",
+      "sha256": "6c1b8581990bc32181bc707aac64c804c4c0e40ee798a3ea84e168437a098cfe"
+    },
+    {
+      "path": "bun.lock",
+      "owner": "user",
+      "source": "template",
+      "sha256": "e26cf9db78549c1f9b0de548971de770a3aff48133c8df71eb03b7806c793fea"
+    },
+    {
+      "path": "bunfig.toml",
+      "owner": "user",
+      "source": "template",
+      "sha256": "4003c14837146ed62cdbc5d7a7508f29bd8a85ca2adb3e55f84b46fdb9c5d9b7"
+    },
+    {
+      "path": "components.json",
+      "owner": "user",
+      "source": "template",
+      "sha256": "eb6e04f28e758bc356a46d21e4574fb8726c7860c8f6f1f133d5758323d828ec"
+    },
+    {
+      "path": "docs/testing.md",
+      "owner": "user",
+      "source": "template",
+      "sha256": "f5fee068479dd99944885bd42584b9b8c4ccce50915ecbfae470161b294a2037"
+    },
+    {
+      "path": "fabfile.py",
+      "owner": "user",
+      "source": "template",
+      "sha256": "fb549cf92674f2853d9b77ec12e4048b8f7e1008cb3ae5ab4c94db9693f60e52"
+    },
+    {
+      "path": "guide/index.md",
+      "owner": "user",
+      "source": "template",
+      "sha256": "b0ba46d99fe40dc615e41b84ea24151f38d677eba9283812a28c78915b764bc3"
+    },
+    {
+      "path": "guide.html",
+      "owner": "user",
+      "source": "template",
+      "sha256": "d64853f62bf2d5fbc9f30aece2b2945e9bc6fa6c20e365cb61ad2b9e5f2badc5"
+    },
+    {
+      "path": "index.html",
+      "owner": "generator",
+      "source": "alwith.app.json",
+      "sha256": "fba34597ec72aace17dd28cda010dc8682fb84428e4982b7eab6b39cc068ae60"
+    },
+    {
+      "path": "package.json",
+      "owner": "user",
+      "source": "template",
+      "sha256": "fe9686874007a9df53b7930373c4c27b5b7fec4e9988b591fedade321f08140a"
+    },
+    {
+      "path": "public/app-icon.svg",
+      "owner": "generator",
+      "source": "alwith.app.json",
+      "sha256": "6c1b8581990bc32181bc707aac64c804c4c0e40ee798a3ea84e168437a098cfe"
+    },
+    {
+      "path": "scripts/app-config.ts",
+      "owner": "user",
+      "source": "template",
+      "sha256": "b5bf6c289325b5009eddb7cb0770b7fa79e36f75dbe7ff82c7b00d8c9f340d85"
+    },
+    {
+      "path": "scripts/check-codex-signatures.ts",
+      "owner": "user",
+      "source": "template",
+      "sha256": "01486903a623636e60479d87b414217d1ebc2695177335d228305a90c2cbb457"
+    },
+    {
+      "path": "scripts/check-independence.ts",
+      "owner": "user",
+      "source": "template",
+      "sha256": "12a3e3b8c80f0745b07d06ef3d69479f1b32683c5a356271df70f6b4b1b865b1"
+    },
+    {
+      "path": "scripts/macos-signing.sh",
+      "owner": "user",
+      "source": "template",
+      "sha256": "e8f346265255db868d57d07ae93bcaa3bb85678c9693389926200b34dfcd230b"
+    },
+    {
+      "path": "scripts/stage.ts",
+      "owner": "user",
+      "source": "template",
+      "sha256": "b027cd70bda4a0bbd66aa986983c3bc6f8158032d83d4fc8ad5d293bb7d6b4f2"
+    },
+    {
+      "path": "scripts/verify.ts",
+      "owner": "user",
+      "source": "template",
+      "sha256": "1f57ec6ed48b630629cf2a7cf9ff581492fca106873cf3510c4bfeac9b1fc1e2"
+    },
+    {
+      "path": "settings.html",
+      "owner": "user",
+      "source": "template",
+      "sha256": "01cd045d93f21574812f437a137c4b94f4c9f0a1bd7a8b0e3508856ae64de3f7"
+    },
+    {
+      "path": "src/App.tsx",
+      "owner": "user",
+      "source": "registry/chat",
+      "sha256": "6cd26fcbfe4ac4046a2c06b57ab19fe1481410ba0206cc2703639b2aead61325"
+    },
+    {
+      "path": "src/auth/auth-gate.tsx",
+      "owner": "user",
+      "source": "registry/login",
+      "sha256": "2d6139874a6471931401a20c3a599be0833de20bc849ff29ae3738bbff044b74"
+    },
+    {
+      "path": "src/auth/store.ts",
+      "owner": "user",
+      "source": "registry/login",
+      "sha256": "d06dc5c7ce25650311817f572df91eb5f1cd7a1223d27f67c49ddd3b4367bfb4"
+    },
+    {
+      "path": "src/auth/vibemon.ts",
+      "owner": "user",
+      "source": "registry/login",
+      "sha256": "477d28dc5c6dbd7262c56b1224e5abddf070020331060f9a725b08cf6ef1f3ae"
+    },
+    {
+      "path": "src/chat-host.tsx",
+      "owner": "user",
+      "source": "registry/chat",
+      "sha256": "d3542f59279a6a6161d419dc5d52608fba233e80666c5e31d2c27e52111330e4"
+    },
+    {
+      "path": "src/client.ts",
+      "owner": "user",
+      "source": "template",
+      "sha256": "e08056eb8ef570e66b62773329830417458a66e9ac01fc6988aa8f5930edddaf"
+    },
+    {
+      "path": "src/collections.ts",
+      "owner": "user",
+      "source": "template",
+      "sha256": "3f535011c5b14726ed77dda5655086c66fd3b9b2499f60c0306a9c1c9101d551"
+    },
+    {
+      "path": "src/extensions.ts",
+      "owner": "user",
+      "source": "template",
+      "sha256": "3447d51a9f916232d0609a77cc878d7d5a18e4a6d0597e2dff015e00d34ca5e9"
+    },
+    {
+      "path": "src/generated/app-icon.ts",
+      "owner": "generator",
+      "source": "alwith.app.json",
+      "sha256": "d9d6736fa3dd103f16265ddc6ec2db8bbd4b9596cf5fb883db0701fded378dec"
+    },
+    {
+      "path": "src/guide/page.tsx",
+      "owner": "user",
+      "source": "template",
+      "sha256": "6819111e84df738e9eed0a622f3fe8fb76ab00547d6c793b983be13640cda5b6"
+    },
+    {
+      "path": "src/guide-window.tsx",
+      "owner": "user",
+      "source": "template",
+      "sha256": "e7755fb456b4fb808fd0b44586d6d3b495d8aa9feea9d2f0c71306bd2947dcc8"
+    },
+    {
+      "path": "src/i18n.ts",
+      "owner": "user",
+      "source": "template",
+      "sha256": "46eda4663dd4e268f260ba299a9828eec2a52dc80bab975f1f082548f57cee6f"
+    },
+    {
+      "path": "src/index.css",
+      "owner": "user",
+      "source": "template",
+      "sha256": "94d89be25fa45399c922e9b3d9296e11549eb9f12a848ac267aad661cc24e8e3"
+    },
+    {
+      "path": "src/layout/chat-presence.tsx",
+      "owner": "user",
+      "source": "template",
+      "sha256": "b7c8c351f2515651d52467687d56800dd452aebcbb9943288f47effe11d05a22"
+    },
+    {
+      "path": "src/layout/leading.tsx",
+      "owner": "user",
+      "source": "template",
+      "sha256": "995dd504e85c387a8c1b0e46ec20e860b850abb9fa722da606c4965be09cb3b1"
+    },
+    {
+      "path": "src/layout/navigation.tsx",
+      "owner": "user",
+      "source": "registry/sidebar",
+      "sha256": "76563c7d078ccb8e5613bd6af5d2f77292556643d3009103a4c76da183da7ee2"
+    },
+    {
+      "path": "src/layout/shell.tsx",
+      "owner": "user",
+      "source": "registry/shell",
+      "sha256": "5d1c4595781fa1325b21d9521374358cbdfe01bc03894c256403f399b5b40643"
+    },
+    {
+      "path": "src/lib/utils.ts",
+      "owner": "user",
+      "source": "template",
+      "sha256": "14300d758170c270c75b057f38fedb3793a5920ea872f0477e29fb131185e8a7"
+    },
+    {
+      "path": "src/main.tsx",
+      "owner": "user",
+      "source": "template",
+      "sha256": "c3915c6f6d64f730f513cc31b8ec8c3707959b20e0d4c9c49abb35ca5945e1c1"
+    },
+    {
+      "path": "src/plugins.ts",
+      "owner": "user",
+      "source": "template",
+      "sha256": "9285852c013d40838818b3d3ff6833c9311d2b1b7fede2b78d3cfa5756bfc5d4"
+    },
+    {
+      "path": "src/providers.ts",
+      "owner": "user",
+      "source": "template",
+      "sha256": "0a82134c3869e1dbe810c8fd128e5baf340932abde6bc633d0fad617db2ad1b4"
+    },
+    {
+      "path": "src/runtime.ts",
+      "owner": "user",
+      "source": "template",
+      "sha256": "b5e4722434a8b3cd3d5625fdc599aab067db9c9630a1e1593a7d2386f75a24a7"
+    },
+    {
+      "path": "src/settings/page.tsx",
+      "owner": "user",
+      "source": "registry/settings",
+      "sha256": "f40835c628851cb0666234ebd2835591c232026751ace824ec1995bc27aa9a9f"
+    },
+    {
+      "path": "src/settings-bridge.ts",
+      "owner": "user",
+      "source": "template",
+      "sha256": "9ea351890bae9c7efdc1004aa69b1715cf2af1d171fcb6adc64cab6f44a1825b"
+    },
+    {
+      "path": "src/settings-window.tsx",
+      "owner": "user",
+      "source": "template",
+      "sha256": "6d9a288fb3c1962acdbfb3d8b64f2a6f741fb20e97d1952997f5d872678037b7"
+    },
+    {
+      "path": "src/store.ts",
+      "owner": "user",
+      "source": "template",
+      "sha256": "3bda32ba49ef0af06ea2832971a3ef573ca387ddd4be97da0d8a1c9b273b7cbd"
+    },
+    {
+      "path": "src/theme.ts",
+      "owner": "user",
+      "source": "template",
+      "sha256": "ffac9f43ab9a00a2bbef77df21394c605a1713e4c8860be12175c8b3f9af194e"
+    },
+    {
+      "path": "src/toaster.tsx",
+      "owner": "user",
+      "source": "template",
+      "sha256": "f6478eccf5637cf618bc4efa9c339b393824b1d8f2f223add115f6292172740e"
+    },
+    {
+      "path": "src/vibemon-bubble.tsx",
+      "owner": "user",
+      "source": "template",
+      "sha256": "b706d7e41f4eed31f4609919702a9e69aae6cb1355c9abe951b3cc1f2a8e14f4"
+    },
+    {
+      "path": "src/vibemon.tsx",
+      "owner": "user",
+      "source": "template",
+      "sha256": "220dc5c54025a0bcaa8b20f0769a58c9d365c876c262cf7b669a73aea78e6eda"
+    },
+    {
+      "path": "src/vite-env.d.ts",
+      "owner": "user",
+      "source": "template",
+      "sha256": "65996936fbb042915f7b74a200fcdde7e410f32a669b1ab9597cfaa4b0faddb5"
+    },
+    {
+      "path": "src-tauri/Cargo.lock",
+      "owner": "user",
+      "source": "template",
+      "sha256": "4724ddbbfebf46e9258118d1f7fa93047d9c9f592c50a15d5fe3f7c625924c69"
+    },
+    {
+      "path": "src-tauri/Cargo.toml",
+      "owner": "user",
+      "source": "template",
+      "sha256": "c62f78cd36fbb5adbfae554105f77d744979edc194af70805952b10310510a32"
+    },
+    {
+      "path": "src-tauri/Entitlements.plist",
+      "owner": "user",
+      "source": "template",
+      "sha256": "159739817d10136ba963ed4a4fa3e78917c646a56df8afb87dc0414571229877"
+    },
+    {
+      "path": "src-tauri/build.rs",
+      "owner": "user",
+      "source": "template",
+      "sha256": "04337e564c8b451b6362f8083edc76e3482c275127612401b82c32d43a2684fa"
+    },
+    {
+      "path": "src-tauri/capabilities/chat.json",
+      "owner": "user",
+      "source": "template",
+      "sha256": "3b878fd5b89dba2fa5a50b360d59fb51109be6e4b11bcc417bc254b469b00d38"
+    },
+    {
+      "path": "src-tauri/capabilities/default.json",
+      "owner": "user",
+      "source": "template",
+      "sha256": "cb9b8d7bd6be63f477200f75701f02e88d3766b3b16c5d47c37160ca601233a6"
+    },
+    {
+      "path": "src-tauri/capabilities/extensions.json",
+      "owner": "user",
+      "source": "template",
+      "sha256": "7a40b59a8ce7a83df1b9d5208f471c2dc01e47d2b70f28b88040bc441b3cd23a"
+    },
+    {
+      "path": "src-tauri/capabilities/hasgard-testing/hasgard.json",
+      "owner": "user",
+      "source": "template",
+      "sha256": "54123216f03872dd1c68c7b2636c7482ddcdfbb2bc1f27102df55cc7e067f789"
+    },
+    {
+      "path": "src-tauri/capabilities/settings.json",
+      "owner": "user",
+      "source": "template",
+      "sha256": "15e35921e19356289743fd50b57afa70d8fd07b6fbc6cf25d9ee1d6c5082c04f"
+    },
+    {
+      "path": "src-tauri/src/lib.rs",
+      "owner": "user",
+      "source": "template",
+      "sha256": "7e607fce98353eeeacfaad4019a46ccdfedc7253a42607bcd4059107e43f2617"
+    },
+    {
+      "path": "src-tauri/src/main.rs",
+      "owner": "user",
+      "source": "template",
+      "sha256": "4f258112ec16a0a7ba3b5a25b5678897da3395bc26129f31f83e8a17e49be65a"
+    },
+    {
+      "path": "src-tauri/src/runtime.rs",
+      "owner": "user",
+      "source": "template",
+      "sha256": "d25c1125ce23607d1c6b1c84aedda1620e6a68eb59bcfb007ff9792212195378"
+    },
+    {
+      "path": "src-tauri/tauri.conf.json",
+      "owner": "generator",
+      "source": "alwith.app.json",
+      "sha256": "dd31012e6c838f82945bbe4e7433f29f57f62d8419e8175a95a4c7d7769bb7a8"
+    },
+    {
+      "path": "src-tauri/tauri.windows.conf.json",
+      "owner": "user",
+      "source": "template",
+      "sha256": "5c41c5e93c9b5a03d7002c1cf2444d3359dcf37b608890b3a4affb55b54ee7d5"
+    },
+    {
+      "path": "tests/configuration.test.ts",
+      "owner": "user",
+      "source": "template",
+      "sha256": "a253c904e7812e87bc9821ec9e81c7ead3cca50a8615c4ee17b7eeda115cd1fb"
+    },
+    {
+      "path": "tests/desktop/main.toml",
+      "owner": "user",
+      "source": "template",
+      "sha256": "274209ffa3cf1d815be4fb7ab8c9b9de2b35b5d425fcf98b57b85f9943e70d48"
+    },
+    {
+      "path": "tests/desktop/settings.toml",
+      "owner": "user",
+      "source": "template",
+      "sha256": "43165b78d3414ed87cd8a142ba8f5cc5501768819f5bc4b2cd0d1171904417b1"
+    },
+    {
+      "path": "tests/wiring.test.ts",
+      "owner": "user",
+      "source": "template",
+      "sha256": "6d2305fa1c4be23f7cd6ee0caee646c57f6d31edcdfda6b92b0c4d64094444d0"
+    },
+    {
+      "path": "tsconfig.json",
+      "owner": "user",
+      "source": "template",
+      "sha256": "ab63bb1b6a1d2a999640db786c212060c8125f960ab06fb3c66ab5073cc68b1d"
+    },
+    {
+      "path": "vibemon-bubble.html",
+      "owner": "user",
+      "source": "template",
+      "sha256": "bbc94adf26c672546437d6ee15762ccaf12b49f823bac9f73405ba18e674f3f4"
+    },
+    {
+      "path": "vibemon.html",
+      "owner": "user",
+      "source": "template",
+      "sha256": "bcb19c1a111df6e9c4e83c0201827540a48e5df0340d20f3d43d4a232a956543"
+    },
+    {
+      "path": "vite.config.ts",
+      "owner": "user",
+      "source": "template",
+      "sha256": "1cff67d8e53e459978dff13564f093d0fee3aea97d26f9b467614154b8e5ef57"
+    }
+  ],
+  "generatedFields": {
+    "package.json": [
+      "name",
+      "version"
+    ],
+    "src-tauri/Cargo.toml": [
+      "package.name",
+      "package.version",
+      "bin.name"
+    ]
+  }
+}

@@ -1,0 +1,205 @@
+@import "@alwith/module-auth/vibemon/styles.css";
+@source "../node_modules/@alwith/module-auth/dist";
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/inter";
+@import "allotment/dist/style.css";
+@import "@alwith/module-file-tree/styles.css";
+@import "@alwith/module-editor/styles.css";
+@import "@alwith/module-terminal/styles.css";
+@import "@alwith/module-tabs/styles.css";
+@source "../node_modules/@alwith/module-terminal/dist";
+@source "../node_modules/@alwith/module-tabs/dist";
+@source "../node_modules/@alwith/module-editor/dist";
+@source "../node_modules/@alwith/module-file-tree/dist";
+@import "@alwith/module-chat/styles.css";
+@import "@alwith/module-chat/markdown.css";
+@import "@alwith/module-chat/session-list.css";
+@import "@alwith/module-chat/plugins.css";
+@import "@nyssance/atlas/styles.css";
+@import "@alwith/module-desktop-shell/styles.css";
+@import "@alwith/module-desktop-shell/theme.css";
+@import "@alwith/module-desktop-shell/tailwind.css";
+@source "../node_modules/@alwith/module-chat/dist";
+@source "../node_modules/@nyssance/shadcn/dist/vega";
+@source "../node_modules/@nyssance/reui/dist/vega";
+@source "../node_modules/@alwith/module-extension/dist";
+
+@source "../node_modules/@alwith/module-desktop-shell/*.js";
+
+/* The conversation owns its header. Keep the shared terminal body and search. */
+[data-codex-term] [data-terminal-workspace] > .alwith-tab-strip {
+  display: none;
+}
+
+/* The PTY reports a dark background to Codex even in a light webview.
+   Adapt its dark UI palette for light themes only. */
+[data-codex-term]:is([data-terminal-theme="light"], [data-terminal-theme="paper"])
+  [id^="terminal-panel-didi-codex-"] .xterm-rows {
+  /* WebKit serializes inline hex colors as rgb() after xterm adjusts glyph widths. */
+  & span:is([style*="background-color:#424242"], [style*="background-color: rgb(66, 66, 66)"]) {
+    background-color: color-mix(in srgb, var(--terminal-accent) 8%, var(--background)) !important;
+    color: var(--foreground) !important;
+  }
+  & span:is([style*="background-color:#393939"], [style*="background-color: rgb(57, 57, 57)"]) {
+    background-color: color-mix(in srgb, var(--foreground) 5%, var(--background)) !important;
+    color: var(--foreground) !important;
+  }
+  & span:is([style*="color:#cccccc"], [style*="color: rgb(204, 204, 204)"]) { color: var(--foreground) !important; }
+  & span:is([style*="color:#868686"], [style*="color: rgb(134, 134, 134)"]) { color: var(--muted-foreground) !important; }
+  & span:is([style*="color:#63a8f8"], [style*="color: rgb(99, 168, 248)"]) { color: var(--terminal-accent) !important; }
+  & span:is([style*="color:#f6e2b7"], [style*="color: rgb(246, 226, 183)"]) { color: #94601d !important; }
+  & span:is([style*="color:#abdfa7"], [style*="color: rgb(171, 223, 167)"]) { color: #347326 !important; }
+
+  /* Keep the cursor distinct from the recolored prompt, including on dim placeholder text. */
+  & span.xterm-cursor {
+    opacity: 1;
+    outline: 1px solid var(--terminal-accent) !important;
+    outline-offset: -1px;
+  }
+  &.xterm-focus span.xterm-cursor {
+    animation: none !important;
+    background-color: var(--terminal-accent) !important;
+    color: var(--background) !important;
+  }
+}
+
+/* The desktop shell inserts this promotional slot above the account controls. */
+.desktop-shell-campaigns[data-slot="navigation-campaigns"] {
+  display: none;
+}
+
+/* Overlay thumbs are outside layout. Keep browser defaults if the overlay isn't installed. */
+html.app-overlay-enabled, .app-overlay-enabled * {
+  scrollbar-width: none;
+  scrollbar-gutter: auto;
+}
+.app-overlay-enabled::-webkit-scrollbar, .app-overlay-enabled *::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.app-scroll-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483646;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+.app-scroll-overlay[data-visible] { opacity: 1; }
+.app-scroll-overlay > div {
+  position: absolute;
+  top: 0;
+  left: 0;
+  touch-action: none;
+  border: 2px solid transparent;
+  background: color-mix(in oklab, var(--foreground) 27%, transparent) padding-box;
+  border-radius: 999px;
+}
+.app-scroll-overlay[data-visible] > div { pointer-events: auto; }
+.app-scroll-overlay > div:is(:hover, :active) {
+  background-color: color-mix(in oklab, var(--foreground) 48%, transparent);
+}
+[data-slot="scroll-area-thumb"] { border-radius: 999px; }
+[data-canvas-moving="true"] :is([data-slot="scroll-area-scrollbar"], [data-base-ui-scroll-area-scrollbar]) {
+  visibility: hidden;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-scroll-overlay { transition: none; }
+}
+
+.leading-navigation [data-value="vibemon"]:not(:first-child) {
+  position: relative;
+  margin-block-start: 8px;
+}
+.leading-navigation [data-value="vibemon"]:not(:first-child)::before {
+  content: "";
+  position: absolute;
+  inset-block-start: -9px;
+  inset-inline: 5px;
+  height: 1px;
+  background: color-mix(in oklab, var(--foreground) 20%, transparent);
+  pointer-events: none;
+}
+
+.workspace-preview-surface {
+  --separator-border: var(--border);
+  --focus-border: var(--ring);
+}
+.workspace-preview-surface .workspace-tab-host {
+  font-size: 16px;
+  height: 40px;
+  flex: none;
+}
+.workspace-preview-surface .alwith-tree-toolbar {
+  height: 40px;
+  padding-inline: 4px;
+  flex: none;
+}
+.workspace-preview-surface .alwith-tree-toolbar button[data-slot="button"] {
+  padding: 0;
+  border: none;
+  background-color: transparent;
+}
+.workspace-preview-surface .alwith-tree-toolbar button[data-slot="button"]:hover {
+  background-color: var(--accent);
+}
+
+/* Shared selected state for the title bar's panel switches. */
+.workspace-panel-toggle[aria-pressed="true"] svg {
+  color: var(--color-blue-500);
+}
+
+.main-window-statusbar [data-atlas-page-dots] > button > span {
+  width: 7px;
+  height: 7px;
+  background: var(--foreground);
+  opacity: .48;
+}
+.main-window-statusbar [data-atlas-page-dots] > button:is(:hover, :focus-visible) > span {
+  opacity: .85;
+}
+.main-window-statusbar [data-atlas-page-dots] > button[aria-current="page"] > span {
+  width: 9px;
+  height: 9px;
+  background: #fff;
+  opacity: 1;
+}
+
+.main-screen-pane:has(> .desktop-shell-pane-grip) > .main-screen-pane-body {
+  padding-block-end: 16px;
+}
+.main-screen-pane > .desktop-shell-pane-grip {
+  inset-block: auto 1px;
+  width: clamp(96px, 25%, 150px);
+  height: 16px;
+  border-radius: 999px;
+  -webkit-app-region: no-drag;
+}
+.main-screen-pane > .desktop-shell-pane-grip:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+.main-screen-pane > .desktop-shell-pane-grip::before {
+  inset-inline: calc(12.5% + 9px);
+  inset-block-start: 6px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--foreground);
+  opacity: .24;
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+.main-screen-pane > .desktop-shell-pane-grip:is(:hover, :focus-visible)::before {
+  opacity: .68;
+}
+.main-screen-pane[data-pane-dragging] > .desktop-shell-pane-grip::before,
+.main-screen-pane > .desktop-shell-pane-grip:active::before {
+  opacity: .9;
+  transform: scale(1.06, 1.2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .main-screen-pane > .desktop-shell-pane-grip::before { transition: none; }
+}

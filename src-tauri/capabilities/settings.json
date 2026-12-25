@@ -1,0 +1,6 @@
+{
+  "identifier": "settings",
+  "description": "Hide the settings window when its close control is used",
+  "windows": ["settings"],
+  "permissions": ["core:window:allow-hide"]
+}

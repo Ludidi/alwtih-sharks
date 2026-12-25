@@ -1,0 +1,25 @@
+.didi-conversation {
+  container-type: inline-size;
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.didi-side-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  width: clamp(350px, 41%, 620px);
+  border-inline-start: 1px solid var(--border);
+  background: var(--background);
+  overflow: hidden;
+}
+@container (width < 880px) {
+  .didi-side-panel {
+    position: absolute;
+    z-index: 20;
+    inset: 0 0 0 auto;
+    width: min(90%, 460px);
+    box-shadow: -10px 0 24px rgb(0 0 0 / 8%);
+  }
+}

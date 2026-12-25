@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="twilight" x2=".2" y2="1">
+      <stop stop-color="#0676ed"/><stop offset=".52" stop-color="#1454cb"/><stop offset="1" stop-color="#233195"/>
+    </linearGradient>
+    <radialGradient id="sea" cx=".52" cy=".12" r=".88">
+      <stop stop-color="#e0f8ff"/><stop offset=".5" stop-color="#75c9ff"/><stop offset="1" stop-color="#2f74d3"/>
+    </radialGradient>
+    <linearGradient id="cream" x2="0" y2="1">
+      <stop stop-color="#ffffff"/><stop offset="1" stop-color="#d7eeff"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#8deaff" stop-opacity=".62"/><stop offset="1" stop-color="#58baff" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="tile"><rect x="100" y="100" width="824" height="810" rx="190"/></clipPath>
+    <path id="head" d="M277 410C314 361 302 298 254 239Q230 205 278 209Q414 222 481 313C633 281 794 329 853 428C884 480 862 513 812 526C798 663 701 778 556 801C407 827 232 745 206 613Q182 509 277 410Z"/>
+    <clipPath id="face"><use href="#head"/></clipPath>
+    <path id="mouth" d="M429 504Q542 567 799 505C764 623 700 718 601 699Q484 678 429 504Z"/>
+    <clipPath id="laugh"><use href="#mouth"/></clipPath>
+    <path id="star" d="M0 -45Q6 -7 38 0Q6 7 0 45Q-6 7 -38 0Q-6 -7 0 -45" fill="#e5faff"/>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="190" fill="#1d2883"/>
+  <rect x="100" y="100" width="824" height="810" rx="190" fill="url(#twilight)"/>
+  <path d="M118 323Q118 118 313 118H710Q895 118 905 310Q880 137 708 137H317Q143 137 118 323" fill="white" opacity=".52"/>
+  <g clip-path="url(#tile)">
+    <ellipse cx="480" cy="216" rx="405" ry="363" fill="url(#light)"/>
+    <path d="M365 96L73 585L460 96L363 594L545 96L751 607L598 96" fill="#acfbff" opacity=".09"/>
+    <path d="M88 643Q380 495 651 681T965 637V770Q743 868 509 700T88 748Z" fill="#6ccfff" opacity=".13"/>
+    <circle cx="825" cy="610" r="46" fill="url(#light)"/>
+    <circle cx="814" cy="288" r="27" fill="url(#light)"/>
+    <circle cx="204" cy="456" r="36" fill="url(#light)"/>
+    <circle cx="508" cy="188" r="23" fill="url(#light)"/>
+  </g>
+  <ellipse cx="523" cy="827" rx="215" ry="24" fill="#100b57" opacity=".26"/>
+  <use href="#star" x="749" y="234"/><use href="#star" x="192" y="383" transform="translate(48 96) scale(.75)"/>
+  <g transform="rotate(-8 512 512)" stroke-linejoin="round" stroke-linecap="round">
+    <use href="#head" fill="url(#sea)"/>
+    <g clip-path="url(#face)">
+      <path d="M254 756Q343 481 520 503Q691 518 870 466L821 840H280Z" fill="url(#cream)"/>
+      <path d="M358 394Q410 352 481 313" fill="none" stroke="#141e4b" stroke-width="21"/>
+      <path d="M516 348Q588 337 641 353" fill="none" stroke="#f3fdff" stroke-width="17"/>
+    </g>
+    <use href="#head" stroke="#141e4b" stroke-width="23" fill="none"/>
+    <path d="M203 588Q161 627 174 720Q182 757 222 736Q293 696 322 632" fill="#4998eb" stroke="#141e4b" stroke-width="21"/>
+    <path d="M268 504l-11 39m51-48-11 41" stroke="#2653a5" stroke-width="14"/>
+    <ellipse cx="397" cy="545" rx="43" ry="24" fill="#ff929f"/>
+    <path d="M403 456Q449 382 505 450" fill="none" stroke="#141e4b" stroke-width="29"/>
+    <ellipse cx="772" cy="438" rx="13" ry="10" fill="#141e4b"/>
+    <use href="#mouth" fill="#44253d"/>
+    <g clip-path="url(#laugh)">
+      <path d="M477 687Q531 582 628 625Q680 644 689 729H481Z" fill="#ff7585"/>
+      <path d="M455 495L496 573L529 523L578 590L611 526L669 582L702 508L749 555L797 467Z" fill="#fff" stroke="#fff" stroke-width="9"/>
+      <path d="M520 683L542 647L567 703L699 693L689 641L737 653L733 601L783 624L737 737H534Z" fill="#fff"/>
+    </g>
+    <use href="#mouth" fill="none" stroke="#141e4b" stroke-width="17"/>
+  </g>
+</svg>

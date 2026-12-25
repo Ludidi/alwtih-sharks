@@ -1,0 +1,11 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "workspace",
+  "windows": ["main"],
+  "permissions": [
+    "alwith-fs:default",
+    "alwith-fs:workspace-write",
+    "alwith-terminal:default",
+    "core:window:allow-destroy"
+  ]
+}

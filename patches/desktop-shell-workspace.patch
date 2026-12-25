@@ -1,0 +1,50 @@
+diff --git a/workspace.js b/workspace.js
+--- a/workspace.js
++++ b/workspace.js
+@@ -167,7 +167,8 @@
+ function groupRegion(api, index, paneIds, preferred) {
+   const geometry = api.getGeometry();
+   const names = (geometry.groups[index] ?? []).filter((region) => (geometry.regions[region]?.offsetWidth ?? 0) > 0).map((region) => geometry.regions[region]?.dataset.atlasRegion);
+-  return (preferred && names.includes(preferred) ? preferred : undefined) ?? paneIds.find((id) => names.includes(id)) ?? ["trailing", "leading"].find((name) => names.includes(name)) ?? paneIds[0];
++  // The pinned navigation belongs to the first page, but is not a content destination.
++  return (preferred && preferred !== "navigation" && names.includes(preferred) ? preferred : undefined) ?? paneIds.find((id) => names.includes(id)) ?? ["trailing", "leading"].find((name) => names.includes(name)) ?? paneIds[0];
+ }
+ function useWorkspaceCanvas({
+   screen,
+@@ -262,7 +263,7 @@
+     blocks: panes.filter((pane) => !pane.hidden).map((pane) => ({
+       name: pane.id,
+       min: pane.min ?? MIN_BLOCK_WIDTH,
+-      width: pane.maximized ? screenWidth : requested[pane.id]
++      width: pane.workspaceWidth?.(screenWidth, viewportWidth) ?? (pane.maximized ? screenWidth : requested[pane.id])
+     }))
+   });
+   const sizes = {
+@@ -313,11 +314,18 @@
+     return true;
+   }, [api, settle]);
+   const appliedKey = useRef(null);
++  const appliedViewport = useRef(0);
+   useLayoutEffect(() => {
+     if (!api || viewportWidth === 0 || appliedKey.current === geometryKey || divider.current)
+       return;
+     appliedKey.current = geometryKey;
+-    const target = pending.current ?? { region: callbacks.current.region, animate: false };
++    // Page dots select a snap before the animation settles. Keep that selection on resize.
++    const resizing = appliedViewport.current > 0 && appliedViewport.current !== viewportWidth;
++    appliedViewport.current = viewportWidth;
++    const selected = resizing
++      ? groupRegion(api, api.getGeometry().selected, callbacks.current.paneIds, api.getState().activeRegion)
++      : callbacks.current.region;
++    const target = pending.current ?? { region: selected, animate: false };
+     api.refresh({ direction });
+     pending.current = null;
+     show(target.region, target.animate, true);
+@@ -883,6 +891,7 @@
+                           "data-atlas-surface": pane.bare ? undefined : "",
+                           children: pane.children
+                         }),
++                        pane.workspaceControls,
+                         pane.resizable && (canvas.dragging === pane.id || !pane.hidden && !pane.maximized) && jsx_w77yafs4(PaneDivider, {
+                           direction,
+                           edge,
