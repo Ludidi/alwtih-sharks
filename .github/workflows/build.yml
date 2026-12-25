@@ -1,7 +1,9 @@
 name: Build ALwith Sharks
-run-name: Build ${{ inputs.platform }} · ${{ inputs.version || github.ref_name }}
+run-name: Build ${{ inputs.platform || 'macOS + Windows' }} · ${{ inputs.version || github.ref_name }}
 
 on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
   workflow_dispatch:
     inputs:
       platform:
@@ -26,7 +28,12 @@ permissions:
 
 jobs:
   build:
-    runs-on: ${{ inputs.platform == 'Windows' && 'windows-2025' || 'macos-26' }}
+    if: github.event_name == 'workflow_dispatch' || (github.event.created && !github.event.deleted)
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: ${{ fromJSON(github.event_name == 'push' && '["macOS","Windows"]' || (inputs.platform == 'Windows' && '["Windows"]' || '["macOS"]')) }}
+    runs-on: ${{ matrix.platform == 'Windows' && 'windows-2025' || 'macos-26' }}
     timeout-minutes: 60
     defaults:
       run:
@@ -58,7 +65,9 @@ jobs:
           bun -e '
             const path = "alwith.app.json"
             const app = await Bun.file(path).json()
-            const version = process.env.REQUESTED_VERSION?.trim() || app.version
+            const version = process.env.GITHUB_EVENT_NAME === "push"
+              ? process.env.GITHUB_REF_NAME.slice(1)
+              : process.env.REQUESTED_VERSION?.trim() || app.version
             if (!/^(0|[1-9]\d{0,4})(\.(0|[1-9]\d{0,4})){2}$/.test(version) ||
                 version.split(".").some(n => Number(n) > 65535)) {
               throw Error("Expected a numeric version such as 0.2.0")
@@ -107,7 +116,7 @@ jobs:
           (cd release && sha256sum *.exe > SHA256SUMS.txt)
 
       - name: Upload installer and checksums
-        if: inputs.upload
+        if: github.event_name == 'push' || inputs.upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ALwith-Sharks-${{ steps.config.outputs.version }}-${{ runner.os }}-${{ runner.arch }}
@@ -115,3 +124,32 @@ jobs:
           retention-days: 7
           if-no-files-found: error
           compression-level: 0
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.created && !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Verify both installers and publish the existing tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh run download "$GITHUB_RUN_ID" --name "ALwith-Sharks-$version-macOS-ARM64" --dir mac
+          gh run download "$GITHUB_RUN_ID" --name "ALwith-Sharks-$version-Windows-X64" --dir win
+          (cd mac && sha256sum -c SHA256SUMS.txt)
+          (cd win && sha256sum -c SHA256SUMS.txt)
+          mkdir release
+          cp mac/*.dmg "release/ALwith-Sharks-$version-macOS-arm64.dmg"
+          cp win/*.exe "release/ALwith-Sharks-$version-Windows-x64.exe"
+          cd release
+          sha256sum *.dmg *.exe > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "ALwith Sharks $GITHUB_REF_NAME" \
+            --generate-notes *.dmg *.exe SHA256SUMS.txt
