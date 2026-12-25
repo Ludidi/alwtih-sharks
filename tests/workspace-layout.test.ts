@@ -92,7 +92,7 @@ test("moving to the next screen requires 100px beyond the minimum width for ever
   const layout: Layout = { panes: ["chat", "files", "terminal"] }
   expect(dividerPosition(layout, 1000, 50)).toEqual({ ratio: 0.32, progress: 0, commit: false })
   expect(dividerPosition(layout, 1000, 608)).toEqual({ ratio: 0.6, progress: 0, commit: false })
-  for (const right of [...panels, "testA", "testB"] as const) {
+  for (const right of panels) {
     const pair: Layout = { panes: [right === "chat" ? "terminal" : "chat", right] }
     const edge = 1000 - minimum(right)
     const threshold = 100
@@ -150,29 +150,28 @@ test("overview uses legal targets for narrow layouts and does not replace the ot
   expect(joinFirst(pair, "files", "right", 900)).toBe(pair)
 })
 
-test("test panels keep later pages full width across moves", () => {
-  const layout: Layout = { panes: ["chat", "files", "terminal", "testA", "testB"], ratio: 0.4 }
+test("browser and device keep later pages full width across moves", () => {
+  const layout: Layout = { panes: ["chat", "files", "terminal", "browser", "device"], ratio: 0.4 }
   expect(widths(layout, 1000)).toEqual([400, 600, 1200, 1200, 1200])
   const detached = expand(layout, "files")
-  expect(detached.panes).toEqual(["chat", "files", "terminal", "testA", "testB"])
+  expect(detached.panes).toEqual(["chat", "files", "terminal", "browser", "device"])
   expect(widths(detached, 1000)).toEqual([1000, 1200, 1200, 1200, 1200])
-  expect(joinFirst(detached, "testB", "left", 1000).panes).toEqual([
-    "testB",
+  expect(joinFirst(detached, "device", "left", 1000).panes).toEqual([
+    "device",
     "chat",
     "files",
     "terminal",
-    "testA",
+    "browser",
   ])
-  expect(readLayout('["testA"]')).toEqual(["chat"])
 })
 
 test("close stays on the same page, or selects the last surviving page", () => {
-  const all: Layout = { panes: ["chat", "files", "terminal", "testA", "testB"] }
+  const all: Layout = { panes: ["chat", "files", "terminal", "browser", "device"] }
   const target = (l: Layout, p: Layout["panes"][number]) => closeDestination(l, p, closePanel(l, p))
   for (const layout of [all, { ...all, solo: true }]) {
-    expect(target(layout, "terminal")).toBe("testA")
-    expect(target(layout, "testA")).toBe("testB")
-    expect(target(layout, "testB")).toBe("testA")
+    expect(target(layout, "terminal")).toBe("browser")
+    expect(target(layout, "browser")).toBe("device")
+    expect(target(layout, "device")).toBe("browser")
   }
   expect(target(all, "files")).toBe("chat")
   expect(target({ panes: ["files", "chat", "terminal"] }, "files")).toBe("chat")
@@ -180,11 +179,11 @@ test("close stays on the same page, or selects the last surviving page", () => {
 })
 
 test("switching projects carries the complete layout and keeps the active screen", () => {
-  const layout: Layout = { panes: ["terminal", "files", "chat", "testA"], ratio: 0.42, chatRight: true }
-  const current = { cwd: "/one", layout, region: "testA" }
+  const layout: Layout = { panes: ["terminal", "files", "chat", "browser"], ratio: 0.42, chatRight: true }
+  const current = { cwd: "/one", layout, region: "browser" }
   const result = sessionNavigation("project", current, "/two")
   expect(result.layout).toBe(layout)
-  expect(result.target).toBe("testA")
+  expect(result.target).toBe("browser")
   expect(widths(result.layout!, 1000)).toEqual([420, 580, 1200, 1200])
   const detached = expand(layout, "files")
   const project = sessionNavigation("project", { ...current, layout: detached, region: "chat" }, "/two")

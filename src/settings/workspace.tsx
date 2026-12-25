@@ -1,113 +1,136 @@
-import {
-  MessageSquare,
-  PanelsTopLeft,
-  RotateCcw,
-  SquareLetterA,
-  SquareLetterB,
-  SquareTerminal,
-} from "lucide-react"
-import { toast } from "sonner"
+import { Globe, Pin, Smartphone, MessageSquare, PanelsTopLeft, RotateCcw, SquareTerminal } from "lucide-react"
+import { Switch } from "@nyssance/shadcn/vega/components/ui/switch"
+import { SettingSelect } from "./select"
 import { Button } from "@/components/ui/button"
-import { pinLayout, resetDefaults, setStartupMode, useDefaults } from "../workspace/defaults"
-import { pagesOf } from "../workspace/default-layout"
+import { resetDefaults, savePreferences, useDefaults } from "../workspace/defaults"
+import { availablePanels, togglePin } from "../workspace/default-layout"
 
 const icons = {
   chat: MessageSquare,
   files: PanelsTopLeft,
   terminal: SquareTerminal,
-  testA: SquareLetterA,
-  testB: SquareLetterB,
+  browser: Globe,
+  device: Smartphone,
 }
 
 export function WorkspaceSettings({ zh }: { zh: boolean }) {
-  const { mode, fixed, last, hasCurrent } = useDefaults()
-  const pinned = mode === "fixed"
-  const layout = fixed
+  const prefs = useDefaults()
   const labels = zh
-    ? { chat: "聊天框", files: "工作区", terminal: "终端", testA: "测试浮板 A", testB: "测试浮板 B" }
-    : { chat: "Chat", files: "Workspace", terminal: "Terminal", testA: "Test panel A", testB: "Test panel B" }
-  const page = (i: number) => (zh ? (i === 0 ? "首屏" : `第 ${i + 1} 屏`) : `Screen ${i + 1}`)
-  const choices = [
-    {
-      value: "last",
-      label: zh ? "记住上次布局" : "Remember last layout",
-      hint: zh ? "下次打开时，恢复上次的面板排列。" : "Restore the panels as you left them.",
-    },
-    {
-      value: "fixed",
-      label: zh ? "使用固定布局" : "Use fixed layout",
-      hint: zh ? "每次打开时，使用下方保存的布局。" : "Always start with the layout saved below.",
-    },
-  ] as const
-
+    ? {
+        chat: "聊天框",
+        files: "工作区",
+        terminal: "终端",
+        browser: "浏览器",
+        device: "设备",
+      }
+    : {
+        chat: "Chat",
+        files: "Workspace",
+        terminal: "Terminal",
+        browser: "Browser",
+        device: "Device",
+      }
+  const memory = zh ? "记住上次布局" : "Remember last layout"
+  const first = zh ? "首屏布局" : "First screen"
+  const options = [
+    ...(prefs.remember ? [{ value: "last", label: zh ? "记住上次" : "Last used" }] : []),
+    { value: "single", label: zh ? "单面板" : "Single panel" },
+    { value: "split", label: zh ? "左右分屏" : "Split view" },
+  ]
   return (
-    <section data-workspace-settings="">
-      <fieldset className="min-w-0">
-        <legend className="mb-3 text-sm font-semibold">{zh ? "启动时" : "On startup"}</legend>
-        {choices.map(({ value, label, hint }) => (
-          <label key={value} className="flex cursor-pointer items-start gap-3 py-2.5">
-            <input
-              type="radio"
-              name="startup-layout"
-              value={value}
-              aria-label={label}
-              className="mt-0.5 size-4 shrink-0 accent-blue-500"
-              checked={mode === value}
-              onChange={() => setStartupMode(value)}
-            />
-            <span>
-              <span className="block text-sm font-medium">{label}</span>
-              <span className="mt-1 block text-xs leading-5 text-muted-foreground">{hint}</span>
-            </span>
+    <section data-workspace-settings="" className="divide-y text-sm">
+      <div className="flex items-center justify-between gap-4 pb-5">
+        <div>
+          <label htmlFor="remember-layout" className="font-medium">
+            {memory}
           </label>
-        ))}
-      </fieldset>
-      {pinned && (
-        <div className="mt-4 border-t pt-5">
-          <h2 className="text-sm font-medium">{zh ? "固定布局" : "Fixed layout"}</h2>
-          <div className="my-5 flex gap-2" data-layout-preview="">
-            {pagesOf(layout).map((group, i) => (
-              <div key={i} className="min-w-0" style={{ flex: group.length }}>
-                <div className="flex h-20 gap-0.5 rounded-lg bg-muted p-1">
-                  {group.map((id, side) => {
-                    const Icon = icons[id]
-                    const ratio = group.length === 2 ? (layout.ratio ?? 0.5) : 1
-                    return (
-                      <div
-                        key={id}
-                        style={{ flex: side ? 1 - ratio : ratio }}
-                        className="flex min-w-0 flex-col items-center justify-center gap-2 rounded-md bg-background text-xs"
-                      >
-                        <Icon size={18} className="text-blue-500" />
-                        <span className="max-w-full truncate px-1" title={labels[id]}>
-                          {labels[id]}
-                        </span>
-                      </div>
-                    )
-                  })}
-                </div>
-                <div className="mt-2 text-center text-xs text-muted-foreground">{page(i)}</div>
-              </div>
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-1">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={!hasCurrent}
-              onClick={() => {
-                if (pinLayout(last)) toast.success(zh ? "已设为固定布局" : "Saved as fixed layout")
-              }}
-            >
-              {zh ? "使用当前布局" : "Use current layout"}
-            </Button>
-            <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={resetDefaults}>
-              <RotateCcw className="size-3.5" />
-              {zh ? "恢复默认" : "Reset"}
-            </Button>
-          </div>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
+            {prefs.remember
+              ? zh
+                ? "启动时恢复上次打开的面板、顺序和宽度。"
+                : "Restore open panels, their order and widths on launch."
+              : zh
+                ? "启动时只打开固定的面板。"
+                : "Open only pinned panels on launch."}
+          </p>
         </div>
-      )}
+        <Switch
+          id="remember-layout"
+          aria-label={memory}
+          checked={prefs.remember}
+          className="data-checked:bg-blue-500"
+          onCheckedChange={(remember) => savePreferences({ ...prefs, remember })}
+        />
+      </div>
+      <fieldset className="min-w-0 py-5">
+        <legend className="float-left mb-1 w-full font-medium">{zh ? "固定面板" : "Pinned panels"}</legend>
+        <p className="clear-both mb-3 text-xs leading-5 text-muted-foreground" id="pin-description">
+          {prefs.remember
+            ? zh
+              ? "按固定顺序优先打开，其他面板沿用上次状态。"
+              : "Pinned panels open first, in pin order. Others keep their last state."
+            : prefs.pinned.length
+              ? zh
+                ? "点击面板固定或取消固定，按固定顺序打开。"
+                : "Click to pin or unpin. Panels open in pin order."
+              : zh
+                ? "未固定面板时，启动后只打开聊天框。"
+                : "With no pins, only Chat opens."}
+        </p>
+        <div className="grid grid-cols-3 gap-2.5">
+          {availablePanels.map((id) => {
+            const Icon = icons[id]
+            const order = prefs.pinned.indexOf(id)
+            const pinned = order >= 0
+            const action = pinned ? (zh ? "取消固定" : "Unpin") : zh ? "固定" : "Pin"
+            return (
+              <button
+                key={id}
+                type="button"
+                data-pin-panel={id}
+                aria-pressed={pinned}
+                aria-label={labels[id]}
+                title={action + " " + labels[id]}
+                onClick={() => savePreferences(togglePin(prefs, id))}
+                className="group relative flex h-[84px] min-w-0 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-border bg-background text-muted-foreground transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:border-blue-500/45 aria-pressed:bg-blue-500/[0.08] aria-pressed:text-blue-500 aria-pressed:hover:bg-blue-500/[0.13]"
+              >
+                {pinned && prefs.pinned.length > 1 && (
+                  <span aria-hidden className="absolute start-2.5 top-2 text-[11px] leading-3 tabular-nums">
+                    {order + 1}
+                  </span>
+                )}
+                <Pin
+                  aria-hidden
+                  size={13}
+                  className={`absolute end-2 top-2 ${pinned ? "fill-current" : "opacity-50 group-hover:opacity-100"}`}
+                />
+                <Icon aria-hidden size={21} strokeWidth={1.7} />
+                <span className="max-w-full truncate px-1 text-xs font-medium">{labels[id]}</span>
+              </button>
+            )
+          })}
+        </div>
+      </fieldset>
+      <div className="flex items-center justify-between gap-3 py-4">
+        <span className="font-medium">{first}</span>
+        <div className="w-44 max-w-[55%]">
+          <SettingSelect
+            title={first}
+            items={options}
+            value={!prefs.remember && prefs.first === "last" ? "single" : prefs.first}
+            change={(value) => {
+              if (value === "last" || value === "single" || value === "split")
+                savePreferences({ ...prefs, first: value })
+            }}
+          />
+        </div>
+      </div>
+      <div className="flex justify-end pt-3">
+        <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={resetDefaults}>
+          <RotateCcw className="size-3.5" />
+          {zh ? "恢复默认" : "Restore defaults"}
+        </Button>
+      </div>
     </section>
   )
 }

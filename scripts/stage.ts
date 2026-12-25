@@ -4,6 +4,7 @@ import { stageChatEngine, stageEmojiData, stagePluginCatalogCapability } from "@
 // plus the codex-acp-v2 adapter bundle and its engine manifest as resources. Everything comes from installed npm packages.
 import { ensureIcons } from "@alwith/module-desktop-shell/build"
 import { stageNativeModule } from "@alwith/module-desktop-shell/stage"
+import { stageDeviceResources } from "@alwith/module-device/stage"
 import { stageTerminal } from "@alwith/module-terminal/stage"
 import { stageRuntime } from "@alwith/runtime/stage"
 import { $ } from "bun"
@@ -81,12 +82,17 @@ console.log(`emojibase -> ${emojiDirectory}`)
 // ALwith libraries take the application identity; licence files stay plain resources.
 const nativeDirectory = join(resources, "native")
 rmSync(nativeDirectory, { recursive: true, force: true })
-for (const module of ["extension", "fs", "auth"]) {
+for (const module of ["extension", "fs", "auth", "device"]) {
   for (const file of stageNativeModule(import.meta.url, module, triple, nativeDirectory, licenses)) {
     if (file.signing === "resign" && process.env.APPLE_SIGNING_IDENTITY) await sign(file.path)
   }
   console.log(`native ${module} -> ${nativeDirectory}`)
 }
+
+// Simulator guests keep their original signatures.
+stageDeviceResources(triple, nativeDirectory)
+mkdirSync(join(resources, "device"), { recursive: true })
+copyFileSync(join(root, "node_modules/@alwith/module-device/proxy/stdio.mjs"), join(resources, "device/stdio.mjs"))
 
 for (const file of stageTerminal(triple, nativeDirectory)) {
   if (mac && process.env.APPLE_SIGNING_IDENTITY) await sign(file)

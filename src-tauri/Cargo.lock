@@ -124,6 +124,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "alwith-device"
+version = "0.6.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8f980810f2b358fc2c327580efdf6f9ca95060fe12aab8ea589e4242fdc1fa5f"
+dependencies = [
+ "alwith-native-client",
+ "base64 0.23.1",
+ "cc",
+ "log",
+ "memmap2",
+ "serde",
+ "serde_json",
+ "specta",
+ "specta-typescript",
+ "tauri",
+ "tauri-plugin",
+ "tauri-plugin-dialog",
+ "tauri-specta",
+ "tokio",
+ "uuid",
+ "windows 0.62.2",
+ "windows-numerics 0.3.1",
+]
+
+[[package]]
 name = "alwith-extension"
 version = "0.6.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -197,6 +222,7 @@ dependencies = [
  "alwith-auth",
  "alwith-chat",
  "alwith-desktop-shell",
+ "alwith-device",
  "alwith-extension",
  "alwith-fs",
  "alwith-store",
@@ -219,6 +245,7 @@ dependencies = [
  "tauri-runtime-wry",
  "tempfile",
  "tokio",
+ "wry",
 ]
 
 [[package]]

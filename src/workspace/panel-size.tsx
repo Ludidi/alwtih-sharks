@@ -26,15 +26,22 @@ export function PanelSize({ w, panel }: { w: WorkbenchState; panel: Panel }) {
   if (!later && (panel === "chat" || count === 1)) return null
   const Icon = menu ? ArrowLeftRight : later ? Minimize2 : Maximize2
   const title = menu
-    ? (zh ? "与首屏面板交换" : "Swap with a first-screen panel")
+    ? zh
+      ? "与首屏面板交换"
+      : "Swap with a first-screen panel"
     : later
-      ? (zh ? "返回首屏分屏" : "Return to split view on the first screen")
-      : (zh ? "移至下一屏" : "Move to next screen")
+      ? zh
+        ? "返回首屏分屏"
+        : "Return to split view on the first screen"
+      : zh
+        ? "移至下一屏"
+        : "Move to next screen"
   const props = {
     title,
     "aria-label": title,
     disabled: !w.canResize(panel),
-    className: "alwith-tab-action grid shrink-0 place-items-center aria-expanded:bg-muted disabled:opacity-40",
+    className:
+      "alwith-tab-action grid shrink-0 place-items-center aria-expanded:bg-muted disabled:opacity-40",
   }
   if (!menu)
     return (
@@ -43,8 +50,20 @@ export function PanelSize({ w, panel }: { w: WorkbenchState; panel: Panel }) {
       </button>
     )
   const labels = zh
-    ? { chat: "聊天框", files: "工作区", terminal: "终端", testA: "测试浮板 A", testB: "测试浮板 B" }
-    : { chat: "Chat", files: "Workspace", terminal: "Terminal", testA: "Test panel A", testB: "Test panel B" }
+    ? {
+        chat: "聊天框",
+        files: "工作区",
+        terminal: "终端",
+        browser: "浏览器",
+        device: "设备",
+      }
+    : {
+        chat: "Chat",
+        files: "Workspace",
+        terminal: "Terminal",
+        browser: "Browser",
+        device: "Device",
+      }
   return (
     <DropdownMenu open={open && !!visible} onOpenChange={setOpen} modal={false}>
       <DropdownMenuTrigger {...props}>

@@ -2,11 +2,13 @@ import { useMemo, useSyncExternalStore } from "react"
 import { layoutKey } from "./layout"
 import {
   defaultLayoutKey,
+  defaultPreferences,
   factoryLayout,
+  preferencesForLayout,
   readDefaults,
-  requireChat,
+  readPreferences,
   startupLayout,
-  type StartupMode,
+  type StartupPreferences,
   type DefaultLayout,
 } from "./default-layout"
 import { report } from "./shared"
@@ -19,14 +21,13 @@ export function releaseComposerFocus() {
     active.blur()
 }
 
-const modeKey = "didi.workspace.startup"
+const preferencesKey = "didi.workspace.startup.v2"
 const lastKey = "didi.workspace.last.v1"
 const changed = "didi:layout-preferences"
-const keys = [layoutKey, defaultLayoutKey, lastKey, modeKey]
 
 function subscribe(callback: () => void) {
   function layoutChanged(event: StorageEvent) {
-    if (event.key === null || keys.includes(event.key)) callback()
+    if (event.key === null || event.key === preferencesKey) callback()
   }
   window.addEventListener("storage", layoutChanged)
   window.addEventListener(changed, callback)
@@ -36,35 +37,36 @@ function subscribe(callback: () => void) {
   }
 }
 
-const fixed = () => localStorage.getItem(defaultLayoutKey) ?? localStorage.getItem(layoutKey)
-const last = () => localStorage.getItem(lastKey)
-const mode = (): StartupMode => (localStorage.getItem(modeKey) === "fixed" ? "fixed" : "last")
+function legacyLayout() {
+  return localStorage.getItem(defaultLayoutKey) ?? localStorage.getItem(layoutKey)
+}
+
+function preferencesSnapshot() {
+  const raw = localStorage.getItem(preferencesKey)
+  if (raw !== null || localStorage.getItem("didi.workspace.startup") !== "fixed") return raw
+  return JSON.stringify(preferencesForLayout(readDefaults(legacyLayout()), true))
+}
 
 export function useDefaults() {
-  const startup = useSyncExternalStore(subscribe, mode)
-  const pinned = useSyncExternalStore(subscribe, fixed)
-  const recent = useSyncExternalStore(subscribe, last)
-  return useMemo(
-    () => ({
-      mode: startup,
-      fixed: readDefaults(pinned),
-      last: startupLayout("last", recent, pinned),
-      hasCurrent: recent !== null,
-    }),
-    [startup, pinned, recent],
-  )
+  const raw = useSyncExternalStore(subscribe, preferencesSnapshot)
+  return useMemo(() => readPreferences(raw), [raw])
 }
 
 export function loadDefaults() {
-  return startupLayout(mode(), last(), fixed())
+  const legacy = localStorage.getItem(preferencesKey) === null
+  const wasFixed = legacy && localStorage.getItem("didi.workspace.startup") === "fixed"
+  const last = readDefaults(wasFixed ? legacyLayout() : (localStorage.getItem(lastKey) ?? legacyLayout()))
+  if (legacy && !last.treeWidth) {
+    const width = Number(localStorage.getItem("didi.tree-width"))
+    if (Number.isFinite(width) && width >= 185) last.treeWidth = width
+  }
+  return startupLayout(readPreferences(preferencesSnapshot()), last)
 }
 
-function write(key: string, value: string) {
+export function savePreferences(prefs: StartupPreferences) {
   try {
-    if (localStorage.getItem(key) !== value) {
-      localStorage.setItem(key, value)
-      window.dispatchEvent(new Event(changed))
-    }
+    localStorage.setItem(preferencesKey, JSON.stringify(prefs))
+    window.dispatchEvent(new Event(changed))
     return true
   } catch (error) {
     report(error)
@@ -72,10 +74,29 @@ function write(key: string, value: string) {
   }
 }
 
-export const setStartupMode = (value: StartupMode) => write(modeKey, value)
-export const rememberLayout = (layout: DefaultLayout) => write(lastKey, JSON.stringify(layout))
-export function saveDefaults(layout: DefaultLayout) {
-  return write(defaultLayoutKey, JSON.stringify(requireChat(layout)))
+export function rememberLayout(layout: DefaultLayout) {
+  try {
+    const prefs = readPreferences(preferencesSnapshot())
+    if (!prefs.remember) return
+    const value = JSON.stringify(layout)
+    if (localStorage.getItem(lastKey) !== value) localStorage.setItem(lastKey, value)
+    if (localStorage.getItem(preferencesKey) === null) savePreferences(prefs)
+  } catch (error) {
+    report(error)
+  }
 }
-export const resetDefaults = () => saveDefaults(factoryLayout())
-export const pinLayout = (layout: DefaultLayout) => saveDefaults(layout) && setStartupMode("fixed")
+
+export function resetDefaults() {
+  try {
+    localStorage.setItem(lastKey, JSON.stringify(factoryLayout()))
+    savePreferences(defaultPreferences())
+  } catch (error) {
+    report(error)
+  }
+}
+
+export function pinLayout(layout: DefaultLayout) {
+  const { remember } = readPreferences(preferencesSnapshot())
+  if (remember) rememberLayout(layout)
+  return savePreferences(preferencesForLayout(layout, remember))
+}

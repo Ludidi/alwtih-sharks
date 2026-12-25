@@ -1,8 +1,5 @@
-export const panels = ["chat", "files", "terminal"] as const
-export type TestPanelId = "testA" | "testB"
-export const testPanels: TestPanelId[] = import.meta.env.DEV ? ["testA", "testB"] : []
-export type DefaultPanel = (typeof panels)[number]
-export type Panel = DefaultPanel | TestPanelId
+export const panels = ["chat", "files", "terminal", "browser", "device"] as const
+export type Panel = (typeof panels)[number]
 export type Layout = {
   panes: Panel[]
   solo?: boolean
@@ -13,7 +10,7 @@ export type Layout = {
 }
 export const layoutKey = "didi.workspace.default.v1"
 
-export function readLayout(value: string | null): DefaultPanel[] {
+export function readLayout(value: string | null): Panel[] {
   try {
     const rows = JSON.parse(value ?? "null")
     if (

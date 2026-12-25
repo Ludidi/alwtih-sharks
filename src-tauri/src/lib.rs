@@ -1,3 +1,4 @@
+mod browser;
 mod awake;
 mod feed;
 mod runtime;
@@ -39,6 +40,11 @@ pub fn run() {
             development_directory: native_development_directory(),
             interactive_views: true,
         }))
+        .plugin(alwith_device::init(alwith_device::DeviceConfig {
+            resources: native_development_directory().and_then(|dir| dir.parent().map(std::path::Path::to_path_buf)),
+            development_directory: native_development_directory(),
+            ..Default::default()
+        }))
         .plugin(alwith_store::init())
         // ALwith account token refresh and the desktop Vibemon; its owner decision runs over this app's Runtime.
         .plugin(alwith_auth::init(alwith_auth::Config {
@@ -51,6 +57,7 @@ pub fn run() {
         .manage(runtime::RuntimeState::default())
         .invoke_handler(tauri::generate_handler![
             awake::set_task_awake,
+            browser::browser_action,
             feed::read_feed,
             terminal_paste::terminal_file_urls,
             terminal_paste::save_terminal_paste,

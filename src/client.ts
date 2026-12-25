@@ -15,6 +15,16 @@ import { CODEX_AGENT_ID, runtimePort } from "./runtime"
 
 export const client = new DidiClient(() => Promise.resolve(runtimePort()), {
   agentId: CODEX_AGENT_ID,
+  sessionContext: async () => {
+    if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return {}
+    const { deviceSessionContext } = await import("@alwith/module-device/tauri")
+    return deviceSessionContext()
+  },
+  revokeSessionAccess: async id => {
+    if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return
+    const { commands } = await import("@alwith/module-device/commands")
+    await commands.stopSession(id)
+  },
   launch: { engine: "codex" },
   info: { name: app.name, version: app.version }
 })

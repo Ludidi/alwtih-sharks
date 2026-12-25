@@ -12,6 +12,7 @@
 @source "../node_modules/@alwith/module-terminal/dist";
 @source "../node_modules/@alwith/module-tabs/dist";
 @source "../node_modules/@alwith/module-editor/dist";
+@source "../node_modules/@alwith/module-device/dist";
 @source "../node_modules/@alwith/module-file-tree/dist";
 @import "@alwith/module-chat/styles.css";
 @import "@alwith/module-chat/markdown.css";

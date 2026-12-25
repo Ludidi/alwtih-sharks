@@ -19,6 +19,8 @@ hasgard-testing = ["dep:tauri-plugin-hasgard"]
 tauri-build = { version = "3.0.0-alpha.5", features = [] }
 
 [dependencies]
+alwith-device = "0.6"
+wry = { version = "0.58", default-features = false }
 alwith-desktop-shell = { version = "0.6", default-features = false }
 alwith-api = "0.6"
 alwith-chat = "0.6"

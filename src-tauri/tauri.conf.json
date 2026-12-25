@@ -53,7 +53,8 @@
     "resources": {
       "resources/adapter": "adapter",
       "resources/native": "native",
-      "resources/licenses": "licenses"
+      "resources/licenses": "licenses",
+      "resources/device": "device"
     },
     "icon": [
       "icons/32x32.png",

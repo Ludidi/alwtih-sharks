@@ -1,40 +1,62 @@
-import { panels, testPanels, type Panel, type Layout, readLayout, firstCount, exchange } from "./layout"
+import { panels, type Panel, type Layout, readLayout, firstCount } from "./layout"
 
 export const defaultLayoutKey = "didi.workspace.default.v2"
-export const availablePanels: readonly Panel[] = [...panels, ...testPanels]
+export const availablePanels: readonly Panel[] = panels
 export type DefaultLayout = Layout & { solo: boolean; treeWidth?: number }
-export type StartupMode = "last" | "fixed"
+export type StartupPreferences = {
+  remember: boolean
+  pinned: Panel[]
+  first: "last" | "single" | "split"
+}
 
-export function startupLayout(mode: StartupMode, last: string | null, fixed: string | null) {
-  return readDefaults(mode === "last" ? (last ?? fixed) : fixed)
+export function defaultPreferences(): StartupPreferences {
+  return { remember: true, pinned: ["chat"], first: "last" }
+}
+
+export function readPreferences(raw: string | null, allowed = availablePanels): StartupPreferences {
+  if (!raw) return defaultPreferences()
+  try {
+    const { remember, pinned, first } = JSON.parse(raw)
+    if (!Array.isArray(pinned)) return defaultPreferences()
+    const visible = new Set<Panel>(pinned.filter((id) => allowed.includes(id)))
+    return {
+      remember: remember !== false,
+      pinned: [...visible],
+      first: first === "single" || first === "split" ? first : "last",
+    }
+  } catch {
+    return defaultPreferences()
+  }
+}
+
+export function togglePin(prefs: StartupPreferences, id: Panel): StartupPreferences {
+  const pinned = prefs.pinned.includes(id)
+    ? prefs.pinned.filter((panel) => panel !== id)
+    : [...prefs.pinned, id]
+  return { ...prefs, pinned }
+}
+
+export function startupLayout(prefs: StartupPreferences, last: DefaultLayout): DefaultLayout {
+  const base = prefs.remember ? last : factoryLayout()
+  // Pinned tools lead in pin order. Other tools retain their relative order.
+  const panes = [...new Set<Panel>([...prefs.pinned, ...(prefs.remember ? base.panes : [])])]
+  if (!panes.length) return factoryLayout()
+  const solo = panes.length < 2 || (prefs.first === "last" ? base.solo : prefs.first === "single")
+  return { ...base, panes, solo }
+}
+
+export function preferencesForLayout(layout: DefaultLayout, remember: boolean): StartupPreferences {
+  return { remember, pinned: layout.panes, first: layout.solo ? "single" : "split" }
 }
 
 // Persist only panel geometry, never session, editor or terminal contents.
 export function snapshotLayout(layout: Layout, treeWidth: number): DefaultLayout {
   const { panes, ratio, solo, previousPair, chatRight } = layout
-  return requireChat({ panes, solo: !!solo || panes.length === 1, ratio, treeWidth, previousPair, chatRight })
-}
-
-export function positionPanel(layout: DefaultLayout, panel: Panel, position: number): DefaultLayout {
-  if (position === -1) return removeDefault(layout, panel)
-  const panes = [...layout.panes]
-  const from = panes.indexOf(panel)
-  if (position < 0 || position > panes.length || !Number.isInteger(position)) return layout
-  if (from === -1) panes.splice(position, 0, panel)
-  else if (from !== position && position < panes.length) {
-    panes[from] = panes[position]
-    panes[position] = panel
-  } else return layout
-  return { panes, solo: layout.solo, ratio: layout.ratio, treeWidth: layout.treeWidth }
+  return { panes, solo: !!solo || panes.length === 1, ratio, treeWidth, previousPair, chatRight }
 }
 
 export function factoryLayout(): DefaultLayout {
   return { panes: ["chat"], solo: true }
-}
-
-export function requireChat(layout: DefaultLayout): DefaultLayout {
-  if (layout.panes.includes("chat")) return layout
-  return { ...layout, panes: [...layout.panes, "chat"] }
 }
 
 export function readDefaults(raw: string | null, allowed = availablePanels): DefaultLayout {
@@ -44,13 +66,14 @@ export function readDefaults(raw: string | null, allowed = availablePanels): Def
       if (
         Array.isArray(panes) &&
         typeof solo === "boolean" &&
-        panes.every((id) => [...panels, "testA", "testB"].includes(id)) &&
+        panes.every((id) => typeof id === "string") &&
         new Set(panes).size === panes.length
       ) {
-        // Removing a development-only slot must not pull a later page into the split.
-        const visible = panes.filter((id) => allowed.includes(id))
+        // Removing a retired panel must not pull a later page into the split.
+        const isAvailable = (id: string): id is Panel => allowed.some((panel) => panel === id)
+        const visible = panes.filter(isAvailable)
         if (visible.length)
-          return requireChat({
+          return {
             panes: visible,
             ...(Number.isFinite(ratio) && ratio > 0 && ratio < 1 ? { ratio } : {}),
             ...(Number.isFinite(treeWidth) && treeWidth >= 185 ? { treeWidth } : {}),
@@ -61,44 +84,13 @@ export function readDefaults(raw: string | null, allowed = availablePanels): Def
             previousPair.every((id) => allowed.includes(id))
               ? { previousPair: [previousPair[0], previousPair[1]] as [Panel, Panel] }
               : {}),
-            solo: solo || !allowed.includes(panes[0]) || !allowed.includes(panes[1]),
-          })
+            solo: solo || !isAvailable(panes[0]) || !isAvailable(panes[1]),
+          }
       }
     } catch {}
   }
   const panes = readLayout(raw)
-  return requireChat({ panes, solo: panes.length === 1 })
-}
-
-export function setFirstSplit(
-  layout: DefaultLayout,
-  split: boolean,
-  allowed = availablePanels,
-): DefaultLayout {
-  if (!split) return { ...layout, solo: true }
-  if (layout.panes.length > 1) return { ...layout, solo: false }
-  const second = allowed.find((id) => !layout.panes.includes(id))
-  return second ? { ...layout, panes: [...layout.panes, second], solo: false } : layout
-}
-
-export function assignPanel(layout: DefaultLayout, at: Panel, next: Panel): DefaultLayout {
-  if (!layout.panes.includes(at) || at === next) return layout
-  if (at === "chat" && !layout.panes.includes(next)) return layout
-  const panes = layout.panes.includes(next)
-    ? exchange(layout, at, next).panes
-    : layout.panes.map((id) => (id === at ? next : id))
-  return { ...layout, panes }
-}
-
-export function removeDefault(layout: DefaultLayout, id: Panel): DefaultLayout {
-  if (id === "chat" || layout.panes.length < 2 || !layout.panes.includes(id)) return layout
-  const next = { ...layout, panes: layout.panes.filter((p) => p !== id) }
-  if (layout.panes.indexOf(id) < 2) {
-    next.solo = true
-    delete next.previousPair
-    delete next.ratio
-  }
-  return next
+  return { panes, solo: panes.length === 1 }
 }
 
 export function pagesOf(layout: Layout) {

@@ -1,7 +1,11 @@
+import { openUrl } from "@tauri-apps/plugin-opener"
 import { errorMessage } from "./error-message"
+import { X } from "lucide-react"
 import { PanelSize } from "./workspace/panel-size"
-import { sessionNavigation, testPanels, type OpenIntent, type Panel } from "./workspace/layout"
-import { TestPanel } from "./workspace/test-panel"
+import { sessionNavigation, type OpenIntent, type Panel } from "./workspace/layout"
+import { webAddress } from "./workspace/browser-state"
+import { BrowserPanel } from "./workspace/browser"
+import { DeviceWorkspace, useDeviceReveal } from "./workspace/device"
 import { screenProps, WorkspaceOverlays } from "./workspace/screens"
 import { useSideChats } from "./side-chat/panel"
 import { screenLocked } from "./layout/screen-lock"
@@ -106,7 +110,16 @@ export function App() {
   const [error, setError] = useState<string | null>(null)
   const session = useSession(selected)
   const workbench = useWorkbench(session?.id ?? null,screen==="main")
+  // Only explicit chat navigation opens a missing panel. Startup and project
+  // changes respect layouts without Chat, even after an earlier chat request.
+  const handledChat = useRef(0)
+  useLayoutEffect(() => {
+    if (!session || handledChat.current === chatRequest.seq) return
+    handledChat.current = chatRequest.seq
+    if (chatRequest.target === "chat" && !workbench.visible("chat")) workbench.reveal("chat")
+  }, [chatRequest, session, workbench])
   // Requests outside any conversation (a provider sign-in elicitation) render as cards above the chat, as in U.
+  useDeviceReveal(session?.id, workbench)
   const globalActions = useClient(useShallow((state) => state.actions.filter((action) => action.sessionId === null)))
   const globalForms = globalActions.filter(isFormAction)
   const globalInlineActions = globalActions.filter((action) => !globalForms.some((form) => form.id === action.id))
@@ -260,11 +273,36 @@ export function App() {
       show(row.sessionId, "history")
     }).catch(report)
   }, [show])
-  const host = useChatHost(setError, openRelatedSession)
+  const [pageRequest, setPageRequest] = useState<{session: string; url: string} | null>(null)
+  const revealPage = useRef(workbench.reveal)
+  revealPage.current = workbench.reveal
+  const openPage = useCallback((url: string) => {
+    if (!session || !/^https?:\/\//i.test(url)) {
+      void openUrl(url).catch(report)
+      return
+    }
+    try {
+      setPageRequest({session: session.id, url: webAddress(url, i18n.language.startsWith("zh"))})
+      revealPage.current("browser")
+    } catch (error) { report(error) }
+  }, [session?.id, i18n.language])
+  const host = useChatHost(setError, openRelatedSession, openPage)
 
   const side = useSideChats(session, chatVisible, !!mode.active || mode.switching)
   const status = connection === "ready" ? null : connection === "connecting" ? t("connecting") : connection
-  const header = <DesktopHeader title={session ? (session.title ?? t("untitled")) : null} status={status} error={error ?? connectionError}>{side.trigger}{mode.toggle}<PanelSize panel="chat" w={workbench} /></DesktopHeader>
+  const hideChat = workbench.zh ? "隐藏聊天框" : "Hide chat"
+  const header = (
+    <DesktopHeader title={session ? (session.title ?? t("untitled")) : null} status={status} error={error ?? connectionError}>
+      {side.trigger}{mode.toggle}
+      <PanelSize panel="chat" w={workbench} />
+      {workbench.layout.panes.length > 1 && (
+        <button type="button" title={hideChat} aria-label={hideChat}
+          className="alwith-tab-action grid shrink-0 place-items-center" onClick={() => workbench.close("chat")}>
+          <X size={16} />
+        </button>
+      )}
+    </DesktopHeader>
+  )
 
   return (
     <SessionListProvider host={host} client={sidebarClient}>
@@ -284,7 +322,7 @@ export function App() {
             children: (
               <div className="main-chat-surface flex min-h-0 flex-1 flex-col">
               <WorkspaceNavigation workbench={workbench} />
-              <ChatPresence initialPanel={chatRequest.target ?? workbench.initialPanel} request={session ? chatRequest.seq : 0} main={screen === "main" && workbench.visible("chat")} onVisible={setChatVisible} />
+              <ChatPresence initialPanel={chatRequest.target ?? workbench.initialPanel} request={session && (chatRequest.target !== "chat" || workbench.visible("chat")) ? chatRequest.seq : 0} main={screen === "main" && workbench.visible("chat")} onVisible={setChatVisible} />
               <ConversationProvider host={host} client={client}>
                 <ConnectionNotice connection={connection} error={connectionError} onReconnect={() => { mode.navigate(async () => show(await reboot())).catch(report) }} />
                 {globalInlineActions.length > 0 && (
@@ -360,17 +398,25 @@ export function App() {
               </RetainedTool>
             )
           },
-          ...testPanels.map(id => ({
-            id,
-            ...screenProps(workbench,id),
-            title: (workbench.zh ? "测试浮板 " : "Test panel ") + id.slice(-1),
-            hidden: !workbench.visible(id),
-            children: session && (
-              <RetainedTool key={session.id} open={workbench.visible(id)}>
-                <TestPanel id={id} w={workbench} />
-              </RetainedTool>
+          {
+            id: "browser",
+            ...screenProps(workbench, "browser"),
+            title: workbench.zh ? "浏览器" : "Browser",
+            hidden: !workbench.visible("browser"),
+            children: session && workbench.visible("browser") && (
+              <BrowserPanel key={session.id} sessionId={session.id} w={workbench} main={screen === "main"}
+                request={pageRequest?.session === session.id ? pageRequest : null} consumed={setPageRequest} />
             ),
-          })),
+          },
+          {
+            id: "device",
+            ...screenProps(workbench, "device"),
+            title: workbench.zh ? "设备" : "Device",
+            hidden: !workbench.visible("device"),
+            children: session && workbench.visible("device") && (
+              <DeviceWorkspace key={session.id} sessionId={session.id} w={workbench} main={screen === "main"} />
+            ),
+          },
         ].sort((a,b)=>workbench.order.indexOf(a.id as typeof workbench.order[number])-workbench.order.indexOf(b.id as typeof workbench.order[number]))}
         trailing={vibemonReady && <Lounge active={region === "trailing"} onOpenCenter={() => { setLeadingPage("vibemon"); setScreen("leading") }} onSend={async (vibemonId, dropCenter) => { await requestVibemon("open-from-lounge", {vibemonId, dropCenter}) }} />}
         screen={screen}

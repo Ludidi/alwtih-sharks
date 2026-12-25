@@ -55,7 +55,7 @@ function useHostBase() {
   )
 }
 
-export function useChatHost(report: (message: string) => void, openSession?: (id: string, title: string) => void): ConversationHost {
+export function useChatHost(report: (message: string) => void, openSession?: (id: string, title: string) => void, openPage: (url: string) => void = openLink): ConversationHost {
   const { i18n } = useTranslation()
   const base = useHostBase()
   const theme = base.theme
@@ -86,7 +86,7 @@ export function useChatHost(report: (message: string) => void, openSession?: (id
       Output: TerminalOutput,
       Patch: ({ patch }) => <PatchView patch={patch} theme={theme} />,
       Markdown: ({ text, streaming }) => (
-        <CodexMarkdownRenderer text={text} streaming={streaming} host={{ theme, copyLabel: i18n.t("copy"), openLink }} />
+        <CodexMarkdownRenderer text={text} streaming={streaming} host={{ theme, copyLabel: i18n.t("copy"), openLink: openPage }} />
       ),
       reportError: (error) => {
         const message = errorMessage(error, i18n.language)
@@ -94,7 +94,7 @@ export function useChatHost(report: (message: string) => void, openSession?: (id
         report(description ? `${message}: ${description}` : message)
       }
     }),
-    [base, i18n, theme, report, openSession, locked]
+    [base, i18n, theme, report, openSession, locked, openPage]
   )
 }
 

@@ -3,6 +3,7 @@
   "identifier": "workspace",
   "windows": ["main"],
   "permissions": [
+    "alwith-device:default",
     "alwith-fs:default",
     "alwith-fs:workspace-write",
     "alwith-terminal:default",
