@@ -136,3 +136,17 @@
   outline: 2px solid var(--color-blue-500);
   outline-offset: -2px;
 }
+
+.overview-pin {
+  position: absolute;
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 120ms;
+}
+[data-atlas-overview-target]:hover + .overview-pin,
+.overview-pin:is(:hover, :focus-within) {
+  opacity: 1;
+}
+[data-drag-from] .overview-pin {
+  visibility: hidden;
+}

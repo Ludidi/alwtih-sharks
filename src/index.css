@@ -149,11 +149,6 @@ html.app-overlay-enabled, .app-overlay-enabled * {
   background-color: var(--accent);
 }
 
-/* Shared selected state for the title bar's panel switches. */
-.workspace-panel-toggle[aria-pressed="true"] svg {
-  color: var(--color-blue-500);
-}
-
 .main-window-statusbar [data-atlas-page-dots] > button > span {
   width: 7px;
   height: 7px;

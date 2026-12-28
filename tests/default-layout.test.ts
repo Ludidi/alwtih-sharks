@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import {
+  retainPinSlots,
   togglePin,
   defaultPreferences,
   preferencesForLayout,
@@ -35,11 +36,11 @@ test("retired A/B panels are filtered without merging unrelated pages", () => {
   expect(split.previousPair).toBeUndefined()
 })
 
-test("Saved layouts can open without Chat", () => {
+test("Legacy layouts missing Chat are repaired at startup without breaking an existing split", () => {
   const single = readDefaults('["files"]')
-  expect(pagesOf(single)).toEqual([["files"]])
+  expect(pagesOf(startupLayout(defaultPreferences(), single))).toEqual([["chat"], ["files"]])
   const multi = readDefaults('{"panes":["terminal","files"],"solo":false}')
-  expect(pagesOf(multi)).toEqual([["terminal", "files"]])
+  expect(pagesOf(startupLayout(defaultPreferences(), multi))).toEqual([["terminal", "files"], ["chat"]])
 })
 
 test("reset restores exactly one Chat screen", () => {
@@ -59,7 +60,7 @@ test("startup geometry rejects invalid sizes and restores the previous pair", ()
 
 test("startup defaults remember the last layout, preserving order and preferred geometry", () => {
   const prefs = readPreferences(null)
-  expect(prefs).toEqual({ remember: true, pinned: ["chat"], first: "last" })
+  expect(prefs).toEqual({ remember: true, pinned: [] })
   const last = snapshotLayout({ panes: ["terminal", "chat", "browser"], ratio: 0.62 }, 275)
   const next = startupLayout({ ...prefs, pinned: [] }, last)
   expect(next).toEqual(last)
@@ -67,64 +68,78 @@ test("startup defaults remember the last layout, preserving order and preferred 
   expect(firstCount(next, 1000)).toBe(2)
 })
 
-test("open pins first in pin order and preserve remaining tools without duplicates", () => {
+test("only append missing pins and keep the most recent split", () => {
   const last = snapshotLayout({ panes: ["files", "chat", "terminal"], ratio: 0.48 }, 248)
-  const next = startupLayout(
-    { remember: true, pinned: ["chat", "device", "files", "browser"], first: "last" },
-    last,
-  )
-  expect(pagesOf(next)).toEqual([["chat", "device"], ["files"], ["browser"], ["terminal"]])
+  const next = startupLayout({ remember: true, pinned: ["chat", "device", "files", "browser"] }, last)
+  expect(pagesOf(next)).toEqual([["files", "chat"], ["terminal"], ["device"], ["browser"]])
   expect(next.treeWidth).toBe(248)
   expect(last.panes).toEqual(["files", "chat", "terminal"])
 })
 
-test("disabling memory opens only pinned tools ignoring stale widths", () => {
+test("Chat and pinned panels open with memory off, preserving pair order and geometry", () => {
   const last = snapshotLayout({ panes: ["terminal", "files", "chat"], ratio: 0.42 }, 244)
-  expect(startupLayout({ remember: false, pinned: ["chat", "browser"], first: "split" }, last)).toEqual({
-    panes: ["chat", "browser"],
-    solo: false,
+  expect(startupLayout({ remember: false, pinned: ["files", "terminal"] }, last)).toEqual({
+    ...last,
+    panes: ["terminal", "files", "chat"],
   })
-  expect(startupLayout({ remember: false, pinned: ["chat"], first: "split" }, last)).toEqual(factoryLayout())
+  expect(pagesOf(startupLayout({ remember: false, pinned: ["chat", "files"] }, last))).toEqual([
+    ["files"],
+    ["chat"],
+  ])
 })
 
-test("first screen override does not change which tools open", () => {
-  const last = readDefaults('{"panes":["chat","terminal","browser"],"solo":true}')
-  const pair = startupLayout({ ...defaultPreferences(), first: "split" }, last)
-  expect(pagesOf(pair)).toEqual([["chat", "terminal"], ["browser"]])
-  expect(startupLayout({ ...defaultPreferences(), first: "single" }, pair)).toEqual(last)
+test("legacy first screen override no longer changes the latest layout", () => {
+  const last = readDefaults('{"panes":["terminal","chat","browser"],"solo":true}')
+  expect(startupLayout(readPreferences('{"pinned":["chat"],"first":"split"}'), last)).toEqual(last)
+})
+
+test("temporary closures retain pinned slots, unpinning excludes closed tools", () => {
+  const last = readDefaults('{"panes":["files","chat","terminal","browser"],"solo":false,"ratio":0.4}')
+  const prefs = readPreferences('{"pinned":["terminal","files","chat"]}')
+  const saved = retainPinSlots({ ...last, panes: ["chat", "browser"], solo: true }, last, prefs.pinned)
+  const restored = readDefaults(JSON.stringify(saved))
+  expect(startupLayout(prefs, restored)).toEqual(last)
+  expect(pagesOf(startupLayout({ ...prefs, pinned: [] }, restored))).toEqual([["chat"], ["browser"]])
+  const changed = retainPinSlots({ ...last, panes: ["browser", "chat"] }, restored, prefs.pinned)
+  expect(pagesOf(startupLayout(prefs, changed))[0]).toEqual(["browser", "chat"])
 })
 
 test("legacy fixed layouts become startup pins; unknown and duplicate ids are removed", () => {
   const old = readDefaults('{"panes":["files","chat","device"],"solo":false}')
-  expect(preferencesForLayout(old, true)).toEqual({ remember: true, pinned: old.panes, first: "split" })
+  expect(preferencesForLayout(old, true)).toEqual({ remember: true, pinned: ["files", "chat", "device"] })
   expect(readPreferences('{"pinned":["files","testA","files","other"],"first":"bad"}', panels)).toEqual({
     remember: true,
     pinned: ["files"],
-    first: "last",
   })
   expect(readPreferences("bad")).toEqual(defaultPreferences())
   expect(readPreferences('{"pinned":[]}').pinned).toEqual([])
 })
 
-test("Chat can be unpinned without being inserted on save or restore", () => {
-  const saved = snapshotLayout({ panes: ["browser", "files"], ratio: 0.52 }, 242)
-  const last = readDefaults(JSON.stringify(saved))
-  const prefs = readPreferences('{"remember":true,"pinned":["terminal"]}')
-  expect(preferencesForLayout(last, true).pinned).toEqual(["browser", "files"])
-  expect(startupLayout(prefs, last).panes).toEqual(["terminal", "browser", "files"])
-  expect(startupLayout({ ...prefs, remember: false }, last).panes).toEqual(["terminal"])
-  expect(startupLayout({ ...prefs, pinned: [], remember: false }, last)).toEqual(factoryLayout())
-  expect(startupLayout({ ...prefs, pinned: [] }, last)).toEqual(last)
-  expect(startupLayout(prefs, factoryLayout()).panes).toEqual(["terminal", "chat"])
+test("Chat is always present, including when pins are cleared and memory is disabled", () => {
+  const last = readDefaults('{"panes":["browser","chat","files"],"solo":false}')
+  const prefs = readPreferences('{"remember":false,"pinned":["chat","files"]}')
+  expect(prefs.pinned).toEqual(["chat", "files"])
+  const unpinned = togglePin(prefs, "chat")
+  expect(unpinned.pinned).toEqual(["files"])
+  expect(readPreferences(JSON.stringify(togglePin(unpinned, "chat"))).pinned).toEqual(["files", "chat"])
+  expect(startupLayout(unpinned, last)).toEqual(startupLayout(prefs, last))
+  expect(pagesOf(startupLayout(prefs, last))).toEqual([["chat"], ["files"]])
+  expect(startupLayout(togglePin(unpinned, "files"), last)).toEqual(factoryLayout())
+  expect(startupLayout({ ...prefs, remember: true }, last)).toEqual(last)
 })
 
-test("repinning moves a panel to the end of the saved pin order", () => {
+test("repinning a tool leaves the current panel positions unchanged", () => {
   const prefs = defaultPreferences()
   const next = togglePin(togglePin(prefs, "browser"), "files")
-  const unpinned = togglePin(next, "chat")
-  expect(unpinned.pinned).toEqual(["browser", "files"])
-  const saved = readPreferences(JSON.stringify(togglePin(unpinned, "chat")))
-  expect(saved.pinned).toEqual(["browser", "files", "chat"])
-  expect(prefs.pinned).toEqual(["chat"])
-  expect(startupLayout({ ...unpinned, remember: false }, factoryLayout()).panes).toEqual(["browser", "files"])
+  const saved = readPreferences(JSON.stringify(togglePin(togglePin(next, "browser"), "browser")))
+  expect(saved.pinned).toEqual(["files", "browser"])
+  expect(prefs.pinned).toEqual([])
+  const last = readDefaults('{"panes":["browser","chat","files"],"solo":false}')
+  expect(startupLayout(saved, last)).toEqual(last)
+})
+
+test("closing a pinned solo first page keeps its position before later pages", () => {
+  const last = readDefaults('{"panes":["files","chat","browser"],"solo":true}')
+  const saved = retainPinSlots({ panes: ["chat", "browser"], solo: true }, last, ["files"])
+  expect(startupLayout({ remember: true, pinned: ["files"] }, saved)).toEqual(last)
 })

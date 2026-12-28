@@ -2,27 +2,25 @@ import { panels, type Panel, type Layout, readLayout, firstCount } from "./layou
 
 export const defaultLayoutKey = "didi.workspace.default.v2"
 export const availablePanels: readonly Panel[] = panels
-export type DefaultLayout = Layout & { solo: boolean; treeWidth?: number }
+export type DefaultLayout = Layout & { solo: boolean; treeWidth?: number; closed?: Panel[] }
 export type StartupPreferences = {
   remember: boolean
   pinned: Panel[]
-  first: "last" | "single" | "split"
 }
 
 export function defaultPreferences(): StartupPreferences {
-  return { remember: true, pinned: ["chat"], first: "last" }
+  return { remember: true, pinned: [] }
 }
 
 export function readPreferences(raw: string | null, allowed = availablePanels): StartupPreferences {
   if (!raw) return defaultPreferences()
   try {
-    const { remember, pinned, first } = JSON.parse(raw)
+    const { remember, pinned } = JSON.parse(raw)
     if (!Array.isArray(pinned)) return defaultPreferences()
     const visible = new Set<Panel>(pinned.filter((id) => allowed.includes(id)))
     return {
       remember: remember !== false,
       pinned: [...visible],
-      first: first === "single" || first === "split" ? first : "last",
     }
   } catch {
     return defaultPreferences()
@@ -36,17 +34,46 @@ export function togglePin(prefs: StartupPreferences, id: Panel): StartupPreferen
   return { ...prefs, pinned }
 }
 
+// Keep a closed pin's slot without changing the visible layout. A new split
+// always takes precedence over a former neighbour that is no longer open.
+export function retainPinSlots(
+  current: DefaultLayout,
+  previous: DefaultLayout,
+  pins: Panel[],
+): DefaultLayout {
+  const closed = previous.panes.filter((id) => pins.includes(id) && !current.panes.includes(id))
+  if (!closed.length) return current
+  const panes = [...current.panes]
+  const pair = previous.panes.slice(0, 2)
+  const restorePair =
+    current.solo && !previous.solo && pair.every((id) => id === panes[0] || closed.includes(id))
+  const solo = current.solo && !restorePair
+  for (const id of closed) {
+    const slot = previous.panes.indexOf(id)
+    const min = solo || (restorePair && slot < 2) ? 0 : 2
+    panes.splice(Math.max(slot, min), 0, id)
+  }
+  return { ...current, panes, solo, closed }
+}
+
 export function startupLayout(prefs: StartupPreferences, last: DefaultLayout): DefaultLayout {
-  const base = prefs.remember ? last : factoryLayout()
-  // Pinned tools lead in pin order. Other tools retain their relative order.
-  const panes = [...new Set<Panel>([...prefs.pinned, ...(prefs.remember ? base.panes : [])])]
-  if (!panes.length) return factoryLayout()
-  const solo = panes.length < 2 || (prefs.first === "last" ? base.solo : prefs.first === "single")
-  return { ...base, panes, solo }
+  const { closed, ...layout } = last
+  const panes = last.panes.filter(
+    (id) => id === "chat" || prefs.pinned.includes(id) || (prefs.remember && !closed?.includes(id)),
+  )
+  // A filtered-out split partner must not pull an unrelated page into the split.
+  const solo = last.solo || !panes.includes(last.panes[0]) || !panes.includes(last.panes[1])
+  if (!panes.includes("chat")) {
+    if (!panes.length) panes.push("chat")
+    else if (solo) panes.unshift("chat")
+    else panes.push("chat")
+  }
+  for (const id of prefs.pinned) if (!panes.includes(id)) panes.push(id)
+  return { ...layout, panes, solo }
 }
 
 export function preferencesForLayout(layout: DefaultLayout, remember: boolean): StartupPreferences {
-  return { remember, pinned: layout.panes, first: layout.solo ? "single" : "split" }
+  return { remember, pinned: [...layout.panes] }
 }
 
 // Persist only panel geometry, never session, editor or terminal contents.
@@ -62,7 +89,7 @@ export function factoryLayout(): DefaultLayout {
 export function readDefaults(raw: string | null, allowed = availablePanels): DefaultLayout {
   if (raw !== null) {
     try {
-      const { panes, solo, ratio, treeWidth, previousPair, chatRight } = JSON.parse(raw)
+      const { panes, solo, ratio, treeWidth, previousPair, chatRight, closed } = JSON.parse(raw)
       if (
         Array.isArray(panes) &&
         typeof solo === "boolean" &&
@@ -75,6 +102,7 @@ export function readDefaults(raw: string | null, allowed = availablePanels): Def
         if (visible.length)
           return {
             panes: visible,
+            ...(Array.isArray(closed) ? { closed: visible.filter((id) => closed.includes(id)) } : {}),
             ...(Number.isFinite(ratio) && ratio > 0 && ratio < 1 ? { ratio } : {}),
             ...(Number.isFinite(treeWidth) && treeWidth >= 185 ? { treeWidth } : {}),
             ...(typeof chatRight === "boolean" ? { chatRight } : {}),

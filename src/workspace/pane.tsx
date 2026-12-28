@@ -1,4 +1,3 @@
-import { toast } from "sonner"
 import { PanelSize } from "./panel-size"
 import { useMemo, useEffect, useLayoutEffect, useState, useRef, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
@@ -7,6 +6,7 @@ import { openDesktopSettings } from "@alwith/module-desktop-shell/native"
 import { useDesktopCanvas } from "@alwith/module-desktop-shell/react"
 import {
   GlobeIcon,
+  PlusIcon,
   SmartphoneIcon,
   FolderOpenIcon,
   PanelsTopLeftIcon,
@@ -18,27 +18,24 @@ import {
   ArrowRightToLineIcon,
   XIcon,
 } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@nyssance/shadcn/vega/components/ui/dropdown-menu"
 import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuTrigger,
   ContextMenuItem,
-  ContextMenuSeparator,
 } from "@/components/ui/context-menu"
 import { usePanelMotion } from "./panel-motion"
 import { Files } from "./files"
 import { report } from "./shared"
 import { client } from "../client"
 import { availablePanels, snapshotLayout, factoryLayout, togglePin } from "./default-layout"
-import {
-  loadDefaults,
-  pinLayout,
-  useDefaults,
-  savePreferences,
-  rememberLayout,
-  releaseComposerFocus,
-} from "./defaults"
+import { loadDefaults, useDefaults, savePreferences, rememberLayout, releaseComposerFocus } from "./defaults"
 import { preferences } from "./terminal"
 import {
   canExchange,
@@ -101,7 +98,7 @@ export function useWorkbench(id: string | null, main: boolean) {
         : openPanel(active, panel, chatRight)
     update(next, panel)
   }
-  function close(panel: Panel) {
+  function close(panel: Exclude<Panel, "chat">) {
     // A narrow viewport can temporarily separate the first pair. Close against
     // the saved layout, but pick the neighbour from the pages currently shown.
     const next = closePanel(layout, panel)
@@ -206,10 +203,6 @@ export function useWorkbench(id: string | null, main: boolean) {
     },
     treeWidth,
     setTreeWidth,
-    pinCurrent: () => {
-      if (id && pinLayout(snapshotLayout(layout, treeWidth)))
-        toast.success(zh ? "已将当前面板设为启动时打开" : "Pinned current panels for startup")
-    },
     initialPanel: layout.panes[0],
   }
 }
@@ -226,7 +219,8 @@ export function WorkspaceTools({
   const { zh } = w
   const prefs = useDefaults()
   const [target, setTarget] = useState<Exclude<Panel, "chat"> | null>(null)
-  const pinned = target !== null && prefs.pinned.includes(target)
+  const pinned = target && prefs.pinned.includes(target)
+  const title = zh ? "打开面板" : "Open panel"
   const tools = {
     files: { label: zh ? "工作区" : "Workspace", Icon: PanelsTopLeftIcon },
     terminal: { label: zh ? "终端" : "Terminal", Icon: SquareTerminalIcon },
@@ -248,86 +242,87 @@ export function WorkspaceTools({
   return (
     <ContextMenu>
       <ContextMenuTrigger
-        className="ms-auto me-2 flex h-full items-center gap-1 [-webkit-app-region:no-drag]"
+        className="ms-auto me-2 flex h-full items-center [-webkit-app-region:no-drag]"
         data-workbench-tools=""
         onContextMenuCapture={(e) => {
           const id = (e.target as Element).closest<HTMLElement>("[data-panel-tool]")?.dataset.panelTool
           setTarget(id && Object.hasOwn(tools, id) ? (id as keyof typeof tools) : null)
         }}
       >
-        {(["files", "terminal", "browser", "device"] as const).map((panel) => {
-          const { label, Icon } = tools[panel]
-          const on = w.visible(panel)
-          const isPinned = prefs.pinned.includes(panel)
-          return (
-            <Button
-              key={panel}
-              size="icon"
-              variant="ghost"
-              className="workspace-panel-toggle relative size-6 overflow-visible rounded-md"
-              data-panel-tool={panel}
-              aria-description={isPinned ? (zh ? "已固定，启动时打开" : "Pinned on startup") : undefined}
-              aria-pressed={on}
-              aria-label={label}
-              title={label}
-              disabled={!enabled}
-              onClick={() => w.reveal(panel)}
-            >
-              <Icon className="size-4" />
-              {isPinned && (
-                <PinIcon
-                  aria-hidden
-                  data-pin-badge=""
-                  className="pointer-events-none absolute -end-0.5 -top-0.5 size-[9px]! fill-current text-blue-500 drop-shadow-[0_0_1px_var(--background)]"
-                />
-              )}
-            </Button>
-          )
-        })}
+        <DropdownMenu modal={false}>
+          <DropdownMenuTrigger
+            aria-label={title}
+            title={title}
+            disabled={!enabled}
+            className="grid size-6 cursor-pointer place-items-center rounded-md hover:bg-accent aria-expanded:bg-accent disabled:opacity-50"
+          >
+            <PlusIcon size={17} />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="end"
+            sideOffset={5}
+            className="min-w-36 [-webkit-app-region:no-drag]"
+            data-overlay=""
+          >
+            {(["files", "terminal", "browser", "device"] as const).map((panel) => {
+              const { label, Icon } = tools[panel]
+              const visible = w.visible(panel)
+              return (
+                <DropdownMenuItem
+                  key={panel}
+                  data-panel-tool={panel}
+                  aria-description={visible ? (zh ? "已打开" : "Open") : undefined}
+                  onClick={() => w.reveal(panel)}
+                >
+                  <Icon className="size-4" />
+                  {label}
+                </DropdownMenuItem>
+              )
+            })}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </ContextMenuTrigger>
       <ContextMenuContent>
-        {target && (
+        {target ? (
           <>
             <ContextMenuItem onClick={() => savePreferences(togglePin(prefs, target))}>
               {pinned ? <PinOffIcon /> : <PinIcon />}
               {pinned ? (zh ? "取消固定" : "Unpin panel") : zh ? "固定此面板" : "Pin panel"}
             </ContextMenuItem>
-            {w.visible(target) && (
-              <>
-                {w.count === 2 && !w.later(target) && (
-                  <ContextMenuItem onClick={() => w.maximize(target)}>
-                    <ArrowRightToLineIcon />
-                    {zh ? "移至下一屏" : "Move to next screen"}
-                  </ContextMenuItem>
-                )}
-                <ContextMenuItem onClick={() => w.close(target)}>
-                  <XIcon />
-                  {zh ? "关闭面板" : "Close panel"}
-                </ContextMenuItem>
-              </>
+            {w.visible(target) && w.count === 2 && !w.later(target) && (
+              <ContextMenuItem onClick={() => w.maximize(target)}>
+                <ArrowRightToLineIcon />
+                {zh ? "移至下一屏" : "Move to next screen"}
+              </ContextMenuItem>
             )}
-            <ContextMenuSeparator />
+            {w.visible(target) && (
+              <ContextMenuItem onClick={() => w.close(target)}>
+                <XIcon />
+                {zh ? "关闭面板" : "Close panel"}
+              </ContextMenuItem>
+            )}
+          </>
+        ) : (
+          <>
+            <ContextMenuItem onClick={() => void openFolder()}>
+              <FolderOpenIcon />
+              {zh ? "打开项目文件夹" : "Open project folder"}
+            </ContextMenuItem>
+            <ContextMenuItem onClick={() => w.reveal("chat")}>
+              <MessageSquareIcon />
+              {zh ? "前往聊天框" : "Go to chat"}
+            </ContextMenuItem>
+            <ContextMenuItem onClick={w.reset}>
+              {zh ? "恢复默认布局" : "Restore default layout"}
+            </ContextMenuItem>
+            <ContextMenuItem
+              onClick={() => void openDesktopSettings(zh ? "设置" : "Settings", "workspace").catch(report)}
+            >
+              <Settings2Icon />
+              {zh ? "面板布局设置" : "Panel layout settings"}
+            </ContextMenuItem>
           </>
         )}
-        <ContextMenuItem onClick={() => void openFolder()}>
-          <FolderOpenIcon />
-          {zh ? "打开项目文件夹" : "Open project folder"}
-        </ContextMenuItem>
-        <ContextMenuItem onClick={() => w.reveal("chat")}>
-          <MessageSquareIcon />
-          {zh ? "前往聊天框" : "Go to chat"}
-        </ContextMenuItem>
-        <ContextMenuItem disabled={!enabled} onClick={w.pinCurrent}>
-          <PinIcon />
-          {zh ? "将当前布局设为启动布局" : "Use current layout at startup"}
-        </ContextMenuItem>
-        <ContextMenuItem onClick={w.reset}>{zh ? "恢复默认布局" : "Restore default layout"}</ContextMenuItem>
-        <ContextMenuItem
-          onClick={() => void openDesktopSettings(zh ? "设置" : "Settings", "workspace").catch(report)}
-        >
-          <Settings2Icon />
-          {zh ? "面板布局设置" : "Panel layout settings"}
-        </ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>
   )

@@ -2,8 +2,7 @@ import { useMemo, useSyncExternalStore } from "react"
 import { layoutKey } from "./layout"
 import {
   defaultLayoutKey,
-  defaultPreferences,
-  factoryLayout,
+  retainPinSlots,
   preferencesForLayout,
   readDefaults,
   readPreferences,
@@ -77,26 +76,11 @@ export function savePreferences(prefs: StartupPreferences) {
 export function rememberLayout(layout: DefaultLayout) {
   try {
     const prefs = readPreferences(preferencesSnapshot())
-    if (!prefs.remember) return
-    const value = JSON.stringify(layout)
-    if (localStorage.getItem(lastKey) !== value) localStorage.setItem(lastKey, value)
+    const raw = localStorage.getItem(lastKey)
+    const value = JSON.stringify(raw ? retainPinSlots(layout, readDefaults(raw), prefs.pinned) : layout)
+    if (raw !== value) localStorage.setItem(lastKey, value)
     if (localStorage.getItem(preferencesKey) === null) savePreferences(prefs)
   } catch (error) {
     report(error)
   }
-}
-
-export function resetDefaults() {
-  try {
-    localStorage.setItem(lastKey, JSON.stringify(factoryLayout()))
-    savePreferences(defaultPreferences())
-  } catch (error) {
-    report(error)
-  }
-}
-
-export function pinLayout(layout: DefaultLayout) {
-  const { remember } = readPreferences(preferencesSnapshot())
-  if (remember) rememberLayout(layout)
-  return savePreferences(preferencesForLayout(layout, remember))
 }

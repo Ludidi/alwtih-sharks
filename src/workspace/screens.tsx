@@ -1,10 +1,11 @@
 import { useOverviewDrag } from "./overview-drag"
 import { useDesktopCanvas } from "@alwith/module-desktop-shell/react"
-import { ArrowRight } from "lucide-react"
+import { ArrowRight, Pin } from "lucide-react"
 import { useEffect, useRef, useState, type PointerEvent } from "react"
 import { createPortal } from "react-dom"
 import { dividerCursor, dividerPosition, minimum, paneWidth, type Panel } from "./layout"
-import { releaseComposerFocus } from "./defaults"
+import { togglePin } from "./default-layout"
+import { releaseComposerFocus, useDefaults, savePreferences } from "./defaults"
 import type { WorkbenchState } from "./pane"
 import "./screens.css"
 
@@ -194,7 +195,78 @@ function SplitControls({ w, panel }: Props & { panel: Panel }) {
   )
 }
 
+// Atlas replaces its thumbnail buttons on resize. Give each pin a sibling
+// mount so clicking it never triggers the thumbnail's navigation or drag.
+function usePinMounts(panes: Panel[]) {
+  const [mounts, setMounts] = useState<{ id: Panel; host: HTMLElement; label: string }[]>([])
+  useEffect(() => {
+    const root = document.querySelector("[data-atlas]")
+    if (!root) return
+    let hosts: HTMLElement[] = []
+    const clear = () => {
+      for (const host of hosts) host.remove()
+      hosts = []
+    }
+    const tiles = new MutationObserver(sync)
+    function sync() {
+      tiles.disconnect()
+      clear()
+      const overlay = root?.querySelector("[data-atlas-overview-overlay]")
+      if (!overlay) {
+        setMounts([])
+        return
+      }
+      const next = []
+      for (const tile of overlay.querySelectorAll<HTMLElement>("[data-atlas-overview-target]")) {
+        const id = panes.find((p) => p === tile.dataset.atlasOverviewTarget)
+        if (!id) continue
+        const host = document.createElement("span")
+        host.className = "overview-pin"
+        host.style.left = Math.max(tile.offsetLeft, tile.offsetLeft + tile.offsetWidth - 32) + "px"
+        host.style.top = tile.offsetTop + 6 + "px"
+        tile.after(host)
+        hosts.push(host)
+        next.push({ id, host, label: tile.getAttribute("aria-label") || id })
+      }
+      setMounts(next)
+      tiles.observe(overlay, { childList: true })
+    }
+    const observer = new MutationObserver(sync)
+    observer.observe(root, { attributes: true, attributeFilter: ["data-atlas-overview"] })
+    sync()
+    return () => {
+      observer.disconnect()
+      tiles.disconnect()
+      clear()
+    }
+  }, [panes])
+  return mounts
+}
+
 export function WorkspaceOverlays({ w }: Props) {
   useOverviewDrag(w)
-  return null
+  const prefs = useDefaults()
+  const mounts = usePinMounts(w.layout.panes)
+  return (
+    <>
+      {mounts.map(({ id, host, label }) => {
+        const pinned = prefs.pinned.includes(id)
+        const title = (pinned ? (w.zh ? "取消固定" : "Unpin ") : w.zh ? "固定" : "Pin ") + label
+        return createPortal(
+          <button
+            type="button"
+            title={title}
+            aria-label={title}
+            aria-pressed={pinned}
+            className="grid size-6 cursor-pointer place-items-center rounded-full bg-background text-muted-foreground shadow-sm hover:text-blue-500 aria-pressed:text-blue-500"
+            onClick={() => savePreferences(togglePin(prefs, id))}
+          >
+            <Pin size={14} fill={pinned ? "currentColor" : "none"} />
+          </button>,
+          host,
+          id,
+        )
+      })}
+    </>
+  )
 }

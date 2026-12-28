@@ -1,6 +1,5 @@
 import { openUrl } from "@tauri-apps/plugin-opener"
 import { errorMessage } from "./error-message"
-import { X } from "lucide-react"
 import { PanelSize } from "./workspace/panel-size"
 import { sessionNavigation, type OpenIntent, type Panel } from "./workspace/layout"
 import { webAddress } from "./workspace/browser-state"
@@ -290,17 +289,10 @@ export function App() {
 
   const side = useSideChats(session, chatVisible, !!mode.active || mode.switching)
   const status = connection === "ready" ? null : connection === "connecting" ? t("connecting") : connection
-  const hideChat = workbench.zh ? "隐藏聊天框" : "Hide chat"
   const header = (
     <DesktopHeader title={session ? (session.title ?? t("untitled")) : null} status={status} error={error ?? connectionError}>
       {side.trigger}{mode.toggle}
       <PanelSize panel="chat" w={workbench} />
-      {workbench.layout.panes.length > 1 && (
-        <button type="button" title={hideChat} aria-label={hideChat}
-          className="alwith-tab-action grid shrink-0 place-items-center" onClick={() => workbench.close("chat")}>
-          <X size={16} />
-        </button>
-      )}
     </DesktopHeader>
   )
 
@@ -317,7 +309,6 @@ export function App() {
           {
             id: "chat",
             ...screenProps(workbench, "chat"),
-            hidden: !workbench.visible("chat"),
             title: t("chat"),
             children: (
               <div className="main-chat-surface flex min-h-0 flex-1 flex-col">
