@@ -1,0 +1,63 @@
+.sidebar-aquarium {
+  opacity: 0.62;
+  height: 168px;
+  flex: 0 0 168px;
+  margin: 4px 4px 0;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+  user-select: none;
+  contain: layout paint;
+}
+.sidebar-aquarium svg {
+  display: block;
+}
+.tank-fish {
+  transform: translate(60px, 33px);
+}
+.tank-food rect,
+.tank-sleep {
+  visibility: hidden;
+}
+.tank-burst {
+  opacity: 0;
+}
+[data-mode="rest"] .tank-sleep {
+  visibility: visible;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tank-bubbles {
+    animation: tank-rise 6s linear infinite;
+  }
+  [data-mode="rest"] .tank-sleep {
+    animation: tank-doze 5s ease-out 2s infinite both;
+  }
+}
+@keyframes tank-doze {
+  0%,
+  65%,
+  100% {
+    opacity: 0;
+  }
+  15%,
+  40% {
+    opacity: 1;
+  }
+  65%,
+  100% {
+    transform: translateY(-7px);
+  }
+}
+@keyframes tank-rise {
+  0% {
+    transform: translateY(13px);
+    opacity: 0;
+  }
+  22%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-24px);
+    opacity: 0;
+  }
+}

@@ -1,3 +1,4 @@
+import { completedTurns } from "../src/layout/task-completion"
 import { expect, test } from "bun:test"
 import type { SessionRunState } from "@alwith/api"
 import { launchActivity } from "../src/layout/activity-order"
@@ -68,4 +69,23 @@ test("only current tasks and background work prevent idle sleep", async () => {
       a: row("a", "idle", { tasks: [{ id: "task", title: "", since: 1, background: true }] }),
     }),
   ).toBe(true)
+})
+
+test("aquarium feeds once for each completed turn, never for replay, old or interrupted work", () => {
+  const previous = {
+    a: row("a", "running"),
+    b: row("b", "requires_action"),
+    c: row("c", "done"),
+    d: row("d", "running"),
+    e: row("e", "running"),
+    f: row("f", "running"),
+  }
+  const done = (id: string, changes: Partial<SessionRunState> = {}) =>
+    row(id, "done", { since: 110, version: 2, ...changes })
+  const batch = [done("a"), done("b"), done("c"), done("d", { interruption: "cancelled" }),
+    done("e", { since: 80 }), done("f", { reusableDraft: true }), done("new")]
+  expect(completedTurns({}, batch, 100)).toBe(0)
+  expect(completedTurns(previous, batch, 100)).toBe(2)
+  expect(completedTurns(Object.fromEntries(batch.map(r => [r.sessionId, r])), batch, 100)).toBe(0)
+  expect(completedTurns(previous, [row("a","idle"), row("b","requires_action")], 100)).toBe(0)
 })

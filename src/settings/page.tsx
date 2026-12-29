@@ -1,3 +1,4 @@
+import { AquariumSettings } from "./aquarium"
 import { errorMessage } from "../error-message"
 import { TrackpadSettings } from "./trackpad"
 import { ModeSetting } from "./select"
@@ -9,7 +10,7 @@ import {WorkspaceSettings} from "./workspace"
 import {TerminalSettings} from "./terminal"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { TouchpadIcon, CodeXmlIcon, PanelsTopLeftIcon, SquareTerminalIcon, ContrastIcon, CpuIcon, InfoIcon, LogOutIcon, SlidersHorizontalIcon, UserIcon } from "lucide-react"
+import { FishIcon, TouchpadIcon, CodeXmlIcon, PanelsTopLeftIcon, SquareTerminalIcon, ContrastIcon, CpuIcon, InfoIcon, LogOutIcon, SlidersHorizontalIcon, UserIcon } from "lucide-react"
 import {
   AboutSection,
   AppearanceSection,
@@ -56,12 +57,13 @@ export function SettingsPage() {
   const sections: SettingsSectionItem[] = [
     { id: "account", label: labels.account, icon: UserIcon },
     { id: "general", label: labels.general, icon: SlidersHorizontalIcon },
-    { id: "appearance", label: labels.appearance, icon: ContrastIcon },
-    { id: "editor", label: i18n.language.startsWith("zh") ? "编辑器" : "Editor", icon: CodeXmlIcon },
-    { id: "workspace", label: i18n.language.startsWith("zh") ? "面板布局" : "Panel layout", icon: PanelsTopLeftIcon },
-    { id: "trackpad", label: i18n.language.startsWith("zh") ? "触控板" : "Trackpad", icon: TouchpadIcon },
-    { id: "terminal", label: i18n.language.startsWith("zh") ? "终端" : "Terminal", icon: SquareTerminalIcon },
     { id: "provider", label: i18n.t("settings.provider", { ns: "alwithChat" }), icon: CpuIcon },
+    { id: "appearance", label: labels.appearance, icon: ContrastIcon },
+    { id: "workspace", label: i18n.language.startsWith("zh") ? "面板布局" : "Panel layout", icon: PanelsTopLeftIcon },
+    { id: "editor", label: i18n.language.startsWith("zh") ? "编辑器" : "Editor", icon: CodeXmlIcon },
+    { id: "terminal", label: i18n.language.startsWith("zh") ? "终端" : "Terminal", icon: SquareTerminalIcon },
+    { id: "trackpad", label: i18n.language.startsWith("zh") ? "触控板" : "Trackpad", icon: TouchpadIcon },
+    { id: "aquarium", label: i18n.language.startsWith("zh") ? "像素鱼缸" : "Aquarium", icon: FishIcon },
     { id: "about", label: labels.about, icon: InfoIcon }
   ]
   const [extensionSection, setExtensionSection] = useState<string | null>(null)
@@ -94,6 +96,8 @@ export function SettingsPage() {
         ) : null
       case "appearance":
         return <AppearanceSection language={i18n.language} />
+      case "aquarium":
+        return <AquariumSettings zh={i18n.language.startsWith("zh")} />
       case "editor":
         return <EditorSettings zh={i18n.language.startsWith("zh")} />
       case "workspace":

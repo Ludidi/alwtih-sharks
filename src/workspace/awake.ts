@@ -1,3 +1,4 @@
+import { notifyCompletion } from "../layout/task-completion"
 import { useEffect } from "react"
 import { invoke } from "@tauri-apps/api/core"
 import type { TerminalSnapshot } from "@alwith/module-terminal"
@@ -48,10 +49,13 @@ export function useTaskPower(view: TerminalSnapshot | undefined, id: string | un
     if (!view || !id) return
     let disposed = false
     let working = false
+    let pending = false
     const receive = (snapshot: TerminalSnapshot) => {
       if (disposed) return
       const signal = cliActivity(snapshot)
       if (signal === undefined) return
+      if (signal === "idle" && pending) notifyCompletion()
+      if (signal !== "requires_action") pending = signal === "running"
       updateTerminal(id, signal)
       const next = signal === "running"
       if (next === working) return
@@ -61,6 +65,7 @@ export function useTaskPower(view: TerminalSnapshot | undefined, id: string | un
     receive(view)
     const off = terminalClient.subscribe(view.sessionId, view.terminalId, receive, (error) => {
       if (disposed) return
+      pending = false
       updateTerminal(id, null)
       void power.task("term", false)
       report(error)

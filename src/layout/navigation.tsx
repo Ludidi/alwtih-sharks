@@ -1,3 +1,5 @@
+import { Aquarium } from "./aquarium"
+import { useAquariumVisible } from "./fish-data"
 import { sessionGroup } from "@alwith/module-chat/client"
 import { Pane } from "@alwith/module-chat/plugins"
 import { ScrollArea } from "@base-ui/react/scroll-area"
@@ -9,10 +11,7 @@ import {
   AccountMenuItem,
   ActivityList,
   HoverInfoAction,
-  MENU_HIGHLIGHT,
   NavigationHeader,
-  NavigationItemButton,
-  NavigationLeading,
   NavigationScreenSwitch,
   NavigationStack,
   NavigationTabs,
@@ -28,7 +27,7 @@ import {
 } from "@alwith/module-chat/session-list"
 import { openDesktopGuide } from "@alwith/module-desktop-shell/native"
 import { DesktopNavigationFooter } from "@alwith/module-desktop-shell/react"
-import { ActivityIcon, FolderIcon, FolderMinusIcon, LifeBuoyIcon, MenuIcon, PawPrintIcon, PlusIcon, SettingsIcon, StarIcon } from "lucide-react"
+import { ActivityIcon, FolderIcon, FolderMinusIcon, LifeBuoyIcon, PawPrintIcon, PlusIcon, SettingsIcon, StarIcon } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -70,6 +69,7 @@ export function Navigation({ selectedId, screen, onOpenMenu, onSwitchScreen, onN
   onSettings: () => void
 }) {
   const { t, i18n } = useTranslation()
+  const showAquarium = useAquariumVisible()
   const user = usePlatformAuth((state) => state.user)
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null)
   const expansion = useSessionListExpansion()
@@ -105,12 +105,7 @@ export function Navigation({ selectedId, screen, onOpenMenu, onSwitchScreen, onN
         <NavigationHeader
           title={<span className="ps-2">{app.productName}</span>}
           actions={[{ key: "new", icon: <PlusIcon />, label: t("newChat"), shortcut: "CmdOrCtrl+N", onClick: onNew }]}
-        >
-          <NavigationItemButton active={screen === "leading"} className={MENU_HIGHLIGHT} onClick={onOpenMenu}>
-            <NavigationLeading><MenuIcon /></NavigationLeading>
-            <span>{t("workspaceMenu")}</span>
-          </NavigationItemButton>
-        </NavigationHeader>
+        />
       </div>
       <NavigationTabs
         tabs={tabs}
@@ -149,6 +144,7 @@ export function Navigation({ selectedId, screen, onOpenMenu, onSwitchScreen, onN
           )}
         </ScrollArea.Content>
       </Pane>
+      {showAquarium && <Aquarium />}
       <DesktopNavigationFooter>
         <NavigationScreenSwitch screen={screen} onSwitch={screen === "leading" ? onSwitchScreen : onOpenMenu} />
         <div data-sidebar-footer-row className="flex h-[var(--navigation-row-height)] items-center gap-0.5">

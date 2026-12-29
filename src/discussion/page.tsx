@@ -1,3 +1,4 @@
+import { notifyCompletion } from "../layout/task-completion"
 import { Control } from "./control"
 import { useDiscussionPower } from "../workspace/awake"
 import { RoleCenter } from "./center"
@@ -201,6 +202,7 @@ export function Discussion({
         saveRound: () => persist(snapshotDoc()),
       })
       turn.status = success ? "done" : "failed"
+      if (success) notifyCompletion()
     } catch (e) {
       turn.status = c.signal.aborted ? "stopped" : "failed"
       if (!c.signal.aborted) setNote(String(e))

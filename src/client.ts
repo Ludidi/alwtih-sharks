@@ -1,3 +1,4 @@
+import { completedTurns, notifyCompletion } from "./layout/task-completion"
 import { DidiClient } from "./side-chat/client"
 import { observeRunStates } from "@alwith/api"
 // The app-wide Codex client and its React bindings. Everything about holding the agent, routing
@@ -76,7 +77,9 @@ export async function watchRunStates(): Promise<() => void> {
   const navigation = sessionNavigationStore(sidebarClient)
   const watcher = observeRunStates(port, (sessions, source) => {
     activity = launchActivity(activity, sessions.filter(s => !client.sideRows.has(s.sessionId)), performance.timeOrigin)
+    const completed = source === "event" ? completedTurns(client.state.runStates, sessions, performance.timeOrigin) : 0
     client.applyRunStates(sessions, source)
+    notifyCompletion(completed)
     // Keep the list, keyboard shortcuts and notification dot on the same order.
     if (navigation.get().activityOrder !== activity) navigation.set({ activityOrder: activity })
   })
