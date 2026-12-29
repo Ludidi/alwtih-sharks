@@ -1,29 +1,43 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react"
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react"
 import {
   appendComposerDraft,
   importDraft,
   type ComposerDraftPort,
   ConversationView,
   type ConversationHost,
+  type TimelineSlots,
 } from "@alwith/module-chat/conversation"
-import { nativeTurnId, type Session } from "@alwith/module-chat/client"
+import type { CodexClientState, Session } from "@alwith/module-chat/client"
 import { useTranslation } from "react-i18next"
 import {
   ArrowLeftToLine,
-  Clock3,
+  MessagesSquare,
+  RefreshCw,
+  ArrowUpLeft,
   LoaderCircle,
   MessageSquarePlus,
-  PanelRightOpen,
+  MessageCircle,
+  Check,
   Plus,
   Trash2,
   X,
 } from "lucide-react"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@nyssance/shadcn/vega/components/ui/dropdown-menu"
+import { SelectionPrompt } from "./selection"
+import { sideStatus } from "./status"
 import { ask } from "@tauri-apps/plugin-dialog"
 import { toast } from "sonner"
 import { client, useClient, useSession } from "../client"
 import { ChatComposer } from "../chat-composer"
 import { screenLocked } from "../layout/screen-lock"
-import type { SideRow, SideStorage } from "./client"
+import type { SideRow } from "./client"
+import { anchor, discussion, label, plain, progress, sideItems, topicName, type Topic } from "./decisions"
+import { useDecisions } from "./review"
 import "./panel.css"
 
 const icon =
@@ -33,10 +47,22 @@ type Group = {
   selected?: string
   open: boolean
   loading?: boolean
+  deleting?: boolean
   error?: string
   loaded?: boolean
 }
 const empty: Group = { rows: [], open: false }
+
+function busy(id: string, state: CodexClientState) {
+  const session = state.sessions[id]
+  const run = state.runStates[id]?.state
+  return (
+    !!session?.restoring ||
+    (!!session?.attached && session.state !== "idle") ||
+    run === "running" ||
+    run === "requires_action"
+  )
+}
 
 function focusInput(root: HTMLElement | null) {
   root?.querySelector<HTMLElement>('[contenteditable="true"],textarea')?.focus()
@@ -46,13 +72,14 @@ export function useSideChats(session: Session | null, visible: boolean, term: bo
   const { i18n } = useTranslation()
   const zh = i18n.language.startsWith("zh")
   const id = session?.id ?? ""
+  const decisions = useDecisions(id, zh)
+  const { index, pending } = decisions
   const draftPort = useRef<ComposerDraftPort | null>(null)
   const main = useRef<HTMLDivElement>(null)
   const side = useRef<HTMLElement>(null)
   const [groups, setGroups] = useState<Record<string, Group>>({})
   const group = groups[id] ?? empty
   const running = useRef(new Set<string>())
-  const [quote, setQuote] = useState<{ id: string; text: string; x: number; y: number } | null>(null)
   const open = group.open && !term && !!id
   const eligible =
     !!session?.attached &&
@@ -67,17 +94,39 @@ export function useSideChats(session: Session | null, visible: boolean, term: bo
     [id],
   )
 
-  async function operate(action: () => Promise<void>) {
+  // Discover saved threads without resuming them or taking focus from the main composer.
+  const discover = visible && eligible && !term && !open && !group.loading && !group.loaded
+  const cwd = session?.cwd
+  useEffect(() => {
+    if (!discover || cwd === undefined) return
+    let active = true
+    const start = setTimeout(() => {
+      void client
+        .listSides(id, cwd)
+        .then((rows) => {
+          if (active && !running.current.has(id)) update({ rows, loaded: true })
+        })
+        .catch((error) => {
+          if (active) console.warn("Could not list side chats", error)
+        })
+    }, 0)
+    return () => {
+      active = false
+      clearTimeout(start)
+    }
+  }, [discover, id, cwd, update])
+
+  async function operate(action: () => Promise<void>, deleting = false) {
     if (running.current.has(id)) return
     running.current.add(id)
-    update({ loading: true, error: undefined })
+    update({ loading: true, deleting, error: undefined })
     try {
       await action()
     } catch (error) {
       update({ error: error instanceof Error ? error.message : String(error) })
     } finally {
       running.current.delete(id)
-      update({ loading: false })
+      update({ loading: false, deleting: false })
     }
   }
 
@@ -89,7 +138,51 @@ export function useSideChats(session: Session | null, visible: boolean, term: bo
     update({ selected: row.id })
   }
 
-  async function load(storage?: SideStorage, question?: string, accepted?: () => void) {
+  function remove(row: SideRow, name: string) {
+    if (pending || busy(row.id, client.state)) return
+    void operate(async () => {
+      const msg = zh
+        ? `删除侧聊「${name}」及其历史？主会话不会被删除。`
+        : `Delete “${name}” and its history? The main chat will remain.`
+      if (!(await ask(msg, { kind: "warning" }))) return
+      if (busy(row.id, client.state)) throw Error(zh ? "请先结束当前任务" : "Finish this task first")
+      if (row.storage === "temporary") await client.close(row.id)
+      else await client.delete(row.id)
+      client.sideRows.delete(row.id)
+      decisions.save((prev) => {
+        const topics = { ...prev.topics }
+        delete topics[row.id]
+        return {
+          topics,
+          links: prev.links
+            .map((l) => ({ ...l, sides: l.sides.filter((i) => i !== row.id) }))
+            .filter((l) => l.sides.length),
+        }
+      })
+      const rows = group.rows.filter((r) => r.id !== row.id)
+      if (group.selected !== row.id) {
+        update({ rows })
+        return
+      }
+      update({ rows, selected: undefined })
+      const next = rows[group.rows.indexOf(row)] ?? rows.at(-1)
+      if (next) await activate(next)
+    }, true)
+  }
+
+  async function load({
+    create,
+    question,
+    accepted,
+    origin,
+    target,
+  }: {
+    create?: boolean
+    question?: string
+    accepted?: () => void
+    origin?: { text: string; source?: string }
+    target?: string
+  } = {}) {
     if (!session || term) return
     update({ open: true })
     if (!eligible) return
@@ -98,12 +191,21 @@ export function useSideChats(session: Session | null, visible: boolean, term: bo
       const temporary = group.rows.filter((r) => r.storage === "temporary" && client.state.sessions[r.id])
       const rows = [...temporary, ...saved]
       update({ rows, loaded: true })
-      if (storage) {
-        const row = await client.createSide(id, session.cwd, storage)
+      if (create) {
+        const row = await client.createSide(id, session.cwd, "attached")
+        const topic = label(origin?.text ?? question ?? "")
+        if (topic)
+          decisions.save((prev) => ({
+            ...prev,
+            topics: { ...prev.topics, [row.id]: { label: topic, source: origin?.source } },
+          }))
         update({ rows: [row, ...rows], selected: row.id })
         if (question) importDraft(row.id, { text: question, attachments: [], mentions: [], modelId: null })
       } else {
-        const row = rows.find((r) => r.id === group.selected) ?? rows[0]
+        const row = target
+          ? rows.find((r) => r.id === target)
+          : (rows.find((r) => r.id === group.selected) ?? rows[0])
+        if (target && !row) throw Error(zh ? "该侧聊已删除或不可用" : "Side chat no longer available")
         if (row) await activate(row)
         else update({ selected: undefined })
       }
@@ -167,126 +269,145 @@ export function useSideChats(session: Session | null, visible: boolean, term: bo
     }
     if (group.loading) return
     const question = match[1]?.trim()
-    void load(question ? "attached" : undefined, question, () => {
-      if (draftPort.current === port) port.compareAndSet(draft, "", [0, 0])
+    void load({
+      create: !!question,
+      question,
+      accepted: () => {
+        if (draftPort.current === port) port.compareAndSet(draft, "", [0, 0])
+      },
     })
   }
 
-  function selection(e: MouseEvent<HTMLDivElement>) {
-    if (
-      term ||
-      !eligible ||
-      !(e.target instanceof HTMLElement) ||
-      e.target.closest('input,textarea,[contenteditable="true"]')
-    )
-      return
-    const selected = window.getSelection()
-    const text = selected?.toString().trim()
-    if (
-      !text ||
-      !selected?.rangeCount ||
-      !main.current?.contains(selected.getRangeAt(0).commonAncestorContainer)
-    )
-      return
-    e.preventDefault()
-    const rect = main.current.getBoundingClientRect()
-    setQuote({
-      id,
-      text,
-      x: Math.max(4, Math.min(e.clientX - rect.left, rect.width - 170)),
-      y: Math.max(4, Math.min(e.clientY - rect.top, rect.height - 44)),
-    })
-  }
-
-  const indicator = useClient((state) => {
-    const states = group.rows.map((row) => state.runStates[row.id]?.state)
-    return states.includes("requires_action")
-      ? "bg-red-500"
-      : states.includes("running")
-        ? "bg-yellow-500"
-        : states.includes("done")
-          ? "bg-blue-500"
-          : null
-  })
+  const indicator = useClient((s) => sideStatus(group.rows, s.runStates))
   const title = zh ? "侧聊" : "Side Chat"
-  const trigger = !term && session && (
-    <button
-      type="button"
-      aria-label={title}
-      aria-pressed={open}
-      title={title + " · ⌘⌥S"}
-      className={icon + " relative aria-pressed:text-blue-500"}
-      onClick={toggle}
-    >
-      <PanelRightOpen size={16} />
-      {!open && indicator && (
-        <span
-          aria-hidden="true"
-          className={"absolute right-0.5 top-0.5 size-1.5 rounded-full " + indicator}
-        />
-      )}
-    </button>
+  const count = group.rows.length
+  const trigger = !term && eligible && count > 0 && (
+    <DropdownMenu key={id} modal={false}>
+      <DropdownMenuTrigger
+        aria-label={zh ? `查看 ${count} 个侧聊` : `View ${count} side chat${count === 1 ? "" : "s"}`}
+        title={title + " · " + count}
+        disabled={group.loading}
+        className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs font-normal tabular-nums text-muted-foreground hover:bg-foreground/10 hover:text-foreground aria-expanded:bg-foreground/10 [-webkit-app-region:no-drag]"
+      >
+        <MessageCircle size={14} />
+        {count}
+        {indicator && <span aria-hidden="true" className={"size-1.5 rounded-full " + indicator} />}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="start"
+        sideOffset={5}
+        data-overlay=""
+        className="w-60 max-w-[85vw] [-webkit-app-region:no-drag]"
+      >
+        {group.rows.map((row, i) => (
+          <DropdownMenuItem
+            key={row.id}
+            onClick={() => {
+              update({ open: true })
+              void operate(() => activate(row))
+            }}
+          >
+            <SideLabel row={row} topic={index.topics[row.id]} index={count - i} zh={zh} />
+            {open && group.selected === row.id && <Check className="ms-auto size-4 shrink-0 text-blue-500" />}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
-  const menu = quote?.id === id && (
-    <button
-      type="button"
-      className="absolute z-30 flex items-center gap-2 rounded-lg border bg-popover px-3 py-2 text-sm shadow-md hover:bg-accent"
-      style={{ left: quote.x, top: quote.y }}
-      autoFocus
-      onBlur={() => setQuote(null)}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") setQuote(null)
-      }}
-      onClick={() => {
-        setQuote(null)
-        void load(
-          "attached",
-          quote.text
-            .split("\n")
-            .map((line) => "> " + line)
-            .join("\n") + "\n\n",
-        )
-      }}
-    >
-      <MessageSquarePlus size={15} />
-      {zh ? "在侧聊中提问" : "Ask in side chat"}
-    </button>
-  )
-
+  function discuss(text: string, source?: string) {
+    void load({
+      create: true,
+      question:
+        text
+          .split("\n")
+          .map((line) => "> " + line)
+          .join("\n") + "\n\n",
+      origin: { text, source },
+    })
+  }
+  const timeline: TimelineSlots = {
+    answerActions: (turn) => {
+      const text = turn.final.map(plain).join("\n").trim()
+      if (!eligible || !text) return null
+      const source = turn.user ? anchor(turn.user) : turn.key
+      const title = zh ? "在侧聊中讨论" : "Discuss in side chat"
+      return (
+        <button
+          type="button"
+          className={icon}
+          title={title}
+          aria-label={title}
+          disabled={group.loading}
+          data-side-origin={source}
+          onClick={() => discuss(text, source)}
+        >
+          <MessageSquarePlus size={15} />
+        </button>
+      )
+    },
+    afterTurn: (turn) => {
+      const user = turn.user
+      const link = user && index.links.find((l) => l.receipt === user.id || l.turn === anchor(user))
+      const linked = Object.entries(index.topics).filter(
+        ([, topic]) => topic.source === turn.key || (user && topic.source === anchor(user)),
+      )
+      if (!link && !linked.length) return null
+      const jump = (target: string, source: boolean) => (
+        <button
+          key={target}
+          type="button"
+          disabled={group.loading || !eligible}
+          onClick={() => void load({ target })}
+          className="inline-flex max-w-full items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+        >
+          {source ? <ArrowUpLeft size={13} /> : <MessagesSquare size={13} />}
+          <span className="truncate">
+            {source ? (zh ? "来自侧聊 · " : "From side chat · ") : ""}
+            {index.topics[target]?.label || title}
+          </span>
+        </button>
+      )
+      return (
+        <>
+          {link && (
+            <div className="order-first flex flex-wrap justify-end">
+              {link.sides.map((target) => jump(target, true))}
+            </div>
+          )}
+          {linked.length > 0 && (
+            <div className="flex flex-wrap">{linked.map(([target]) => jump(target, false))}</div>
+          )}
+        </>
+      )
+    },
+  }
   return {
     open,
+    timeline,
     draftPort,
     main,
     trigger,
-    menu,
-    selection,
+    menu: visible && eligible && !term && !group.loading && (
+      <SelectionPrompt key={id} main={main} zh={zh} discuss={discuss} />
+    ),
     onKeyDownCapture,
     panel: (host: ConversationHost, pick: () => Promise<string[]>) => {
       if (!session || !open) return null
       const selected = group.rows.find((row) => row.id === group.selected)
       return (
         <aside ref={side} className="didi-side-panel" aria-label={title}>
+          {decisions.dialog}
           <header className="desktop-shell-chat-header">
             <span className="flex-1 truncate text-sm font-medium">{title}</span>
             <button
               type="button"
               className={icon}
               disabled={!eligible || group.loading}
-              title={zh ? "新建持久侧聊" : "New saved side chat"}
-              aria-label={zh ? "新建持久侧聊" : "New saved side chat"}
-              onClick={() => void load("attached")}
+              title={zh ? "新建侧聊" : "New side chat"}
+              aria-label={zh ? "新建侧聊" : "New side chat"}
+              onClick={() => void load({ create: true })}
             >
               <Plus size={16} />
-            </button>
-            <button
-              type="button"
-              className={icon}
-              disabled={!eligible || group.loading}
-              title={zh ? "新建临时侧聊" : "New temporary side chat"}
-              aria-label={zh ? "新建临时侧聊" : "New temporary side chat"}
-              onClick={() => void load("temporary")}
-            >
-              <Clock3 size={15} />
             </button>
             <button
               type="button"
@@ -303,13 +424,33 @@ export function useSideChats(session: Session | null, visible: boolean, term: bo
                 <SideTab
                   key={row.id}
                   row={row}
+                  topic={index.topics[row.id]}
                   zh={zh}
                   index={group.rows.length - i}
                   selected={row.id === selected?.id}
                   disabled={!!group.loading}
                   select={() => void operate(() => activate(row))}
+                  pending={!!pending}
+                  remove={(name) => remove(row, name)}
                 />
               ))}
+            </div>
+          )}
+          {pending && (
+            <div role="status" className="flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground">
+              <LoaderCircle size={14} className="animate-spin" />
+              {pending.sending
+                ? zh
+                  ? "正在发送"
+                  : "Sending"
+                : zh
+                  ? "等待主会话空闲"
+                  : "Waiting for main chat"}
+              {!pending.sending && (
+                <button className="ml-auto" onClick={() => pending.controller.abort()}>
+                  {zh ? "取消排队" : "Cancel queue"}
+                </button>
+              )}
             </div>
           )}
           {group.error && (
@@ -320,7 +461,7 @@ export function useSideChats(session: Session | null, visible: boolean, term: bo
               </button>
             </div>
           )}
-          {group.loading ? (
+          {group.loading && !group.deleting ? (
             <div className="grid flex-1 place-items-center" role="status">
               <LoaderCircle className="size-5 animate-spin text-muted-foreground" />
             </div>
@@ -328,32 +469,41 @@ export function useSideChats(session: Session | null, visible: boolean, term: bo
             <SideConversation
               key={selected.id}
               row={selected}
+              topic={index.topics[selected.id]}
+              pending={!!pending || !!group.deleting}
+              apply={() => {
+                if (!index.topics[selected.id]?.label) {
+                  const active = client.session(selected.id)
+                  const question = sideItems(
+                    active,
+                    client.state.forkOrigins[selected.id]?.boundaryTurnId,
+                  ).find((i) => i.kind === "user")
+                  const name =
+                    (question && label(plain(question))) ||
+                    topicName(selected, index, zh, group.rows.length - group.rows.indexOf(selected))
+                  decisions.save((prev) => ({
+                    ...prev,
+                    topics: { ...prev.topics, [selected.id]: { ...prev.topics[selected.id], label: name } },
+                  }))
+                }
+                decisions.open(selected, group.rows)
+              }}
+              sync={() => {
+                try {
+                  appendComposerDraft(selected.id, progress(session.items, zh))
+                  focusInput(side.current)
+                  toast.success(
+                    zh ? "主会话最近进展已添加到侧聊草稿" : "Latest main chat context added to draft",
+                  )
+                } catch (e) {
+                  toast.error(String(e))
+                }
+              }}
               visible={visible}
               host={host}
               zh={zh}
               pick={pick}
               hide={hide}
-              remove={() =>
-                void operate(async () => {
-                  const temp = selected.storage === "temporary"
-                  const msg = temp
-                    ? zh
-                      ? "结束临时侧聊？关闭后无法恢复。"
-                      : "End this temporary side chat? It cannot be restored."
-                    : zh
-                      ? "删除这条侧聊及其历史？主会话不会被删除。"
-                      : "Delete this side chat and its history? The main chat will remain."
-                  if (!(await ask(msg, { kind: "warning" }))) return
-                  if (client.state.sessions[selected.id]?.state !== "idle")
-                    throw Error(zh ? "请先结束当前任务" : "Finish this task first")
-                  if (temp) await client.close(selected.id)
-                  else await client.delete(selected.id)
-                  client.sideRows.delete(selected.id)
-                  const rows = group.rows.filter((r) => r.id !== selected.id)
-                  update({ rows, selected: undefined })
-                  if (rows[0]) await activate(rows[0])
-                })
-              }
             />
           ) : (
             <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center text-sm">
@@ -372,16 +522,9 @@ export function useSideChats(session: Session | null, visible: boolean, term: bo
                   <button
                     type="button"
                     className="rounded-lg bg-foreground px-4 py-2 text-background"
-                    onClick={() => void load("attached")}
+                    onClick={() => void load({ create: true })}
                   >
                     {zh ? "新建侧聊" : "New side chat"}
-                  </button>
-                  <button
-                    type="button"
-                    className="text-xs text-muted-foreground hover:underline"
-                    onClick={() => void load("temporary")}
-                  >
-                    {zh ? "使用临时侧聊" : "Start a temporary side chat"}
                   </button>
                 </>
               )}
@@ -393,22 +536,9 @@ export function useSideChats(session: Session | null, visible: boolean, term: bo
   }
 }
 
-function SideTab({
-  row,
-  index,
-  selected,
-  select,
-  disabled,
-  zh,
-}: {
-  row: SideRow
-  index: number
-  selected: boolean
-  select: () => void
-  disabled: boolean
-  zh: boolean
-}) {
-  const state = useClient((s) => s.runStates[row.id]?.state)
+type SideLabelProps = { row: SideRow; topic?: Topic; index: number; zh: boolean }
+
+function useSideName({ row, topic, index, zh }: SideLabelProps) {
   const title = useClient((s) => s.sessions[row.id]?.title)
   const firstQuestion = useClient((s) =>
     s.sessions[row.id]?.items.find((item) => item.kind === "user" && !item.replayed),
@@ -420,47 +550,96 @@ function SideTab({
           .join(" ")
           .slice(0, 60)
       : ""
-  const name =
-    row.storage === "temporary"
-      ? (zh ? "临时 " : "Temp ") + index
-      : title || row.title || question || (zh ? "侧聊 " : "Side ") + index
+  return row.storage === "temporary"
+    ? (zh ? "临时 " : "Temp ") + index
+    : topic?.label || question || title || row.title || (zh ? "侧聊 " : "Side ") + index
+}
+
+function SideLabel(props: SideLabelProps) {
+  const name = useSideName(props)
+  return <TabText row={props.row} name={name} />
+}
+
+function TabText({ row, name }: { row: SideRow; name: string }) {
+  const color = useClient((s) => sideStatus([row], s.runStates))
   return (
-    <button
-      type="button"
-      disabled={disabled}
-      aria-pressed={selected}
-      onClick={select}
-      title={name}
-      className="flex h-7 max-w-40 shrink-0 items-center gap-1 rounded-md px-2 text-xs hover:bg-muted aria-pressed:bg-muted aria-pressed:text-blue-500"
+    <>
+      {color && <span aria-hidden="true" className={"size-1.5 shrink-0 rounded-full " + color} />}
+      <span className="truncate" title={name}>
+        {name}
+      </span>
+    </>
+  )
+}
+
+function SideTab({
+  selected,
+  select,
+  disabled,
+  pending,
+  remove,
+  ...props
+}: SideLabelProps & {
+  selected: boolean
+  select: () => void
+  disabled: boolean
+  pending: boolean
+  remove: (name: string) => void
+}) {
+  const name = useSideName(props)
+  const blocked = useClient((state) => busy(props.row.id, state))
+  const action = props.zh ? "删除侧聊" : "Delete side chat"
+  return (
+    <div
+      className={
+        "group/tab flex h-7 max-w-44 shrink-0 items-center rounded-md pe-1 text-xs hover:bg-muted focus-within:bg-muted " +
+        (selected ? "bg-muted text-blue-500" : "")
+      }
     >
-      {state && state !== "idle" && (
-        <span
-          className={
-            "size-1.5 shrink-0 rounded-full " +
-            (state === "running" ? "bg-yellow-500" : state === "done" ? "bg-blue-500" : "bg-red-500")
-          }
-        />
-      )}
-      <span className="truncate">{name}</span>
-    </button>
+      <button
+        type="button"
+        disabled={disabled}
+        aria-pressed={selected}
+        onClick={select}
+        className="flex h-full min-w-0 items-center gap-1 rounded-md ps-2 pe-1"
+      >
+        <TabText row={props.row} name={name} />
+      </button>
+      <button
+        type="button"
+        aria-label={action + " · " + name}
+        title={action}
+        disabled={disabled || pending || blocked}
+        onClick={() => remove(name)}
+        className="grid size-5 shrink-0 place-items-center rounded text-muted-foreground opacity-0 group-hover/tab:opacity-100 group-focus-within/tab:opacity-100 enabled:hover:bg-destructive/10 enabled:hover:text-destructive disabled:cursor-not-allowed disabled:text-muted-foreground/40"
+      >
+        <Trash2 size={13} />
+      </button>
+    </div>
   )
 }
 
 function SideConversation({
+  topic,
+  apply,
+  sync,
+  pending,
   row,
   host,
   visible,
   pick,
   zh,
-  remove,
   hide,
 }: {
   row: SideRow
+  topic?: Topic
+  apply: () => void
+  sync: () => void
+  pending: boolean
   host: ConversationHost
   visible: boolean
   pick: () => Promise<string[]>
   zh: boolean
-  remove: () => void
   hide: () => void
 }) {
   const session = useSession(row.id)
@@ -471,8 +650,21 @@ function SideConversation({
         {zh ? "侧聊已断开，请重新打开" : "Side chat disconnected. Reopen it to continue."}
       </p>
     )
-  const cut = boundary ? session.items.findLastIndex((item) => nativeTurnId(item) === boundary) : -1
-  const displayed = cut < 0 ? session : { ...session, items: session.items.slice(cut + 1) }
+  const items = sideItems(session, boundary)
+  const displayed = { ...session, items }
+  const delta = discussion(items, topic?.applied)
+  const status = !topic?.applied
+    ? zh
+      ? "讨论中"
+      : "Discussing"
+    : delta.end === topic.applied
+      ? zh
+        ? "已应用"
+        : "Applied"
+      : zh
+        ? "有新讨论"
+        : "New discussion"
+  const syncLabel = zh ? "引用主会话最近进展" : "Quote recent main chat progress"
   return (
     <ConversationView
       session={displayed}
@@ -481,25 +673,8 @@ function SideConversation({
       visible={visible}
       search={false}
       header={
-        <div className="flex items-center gap-2 px-3 text-xs text-muted-foreground">
-          <span className="flex-1 truncate">
-            {row.storage === "temporary"
-              ? zh
-                ? "临时 · 结束后不保留"
-                : "Temporary · Not saved"
-              : zh
-                ? "已关联主会话"
-                : "Linked to main chat"}
-          </span>
-          <button
-            className={icon}
-            disabled={session.state !== "idle"}
-            aria-label={zh ? "删除侧聊" : "Delete side chat"}
-            title={zh ? "删除侧聊" : "Delete side chat"}
-            onClick={remove}
-          >
-            <Trash2 size={14} />
-          </button>
+        <div className="flex shrink-0 items-center px-3 py-1.5 text-xs text-muted-foreground">
+          <span className="flex-1 truncate">{status}</span>
         </div>
       }
       welcome={
@@ -545,14 +720,46 @@ function SideConversation({
         },
       }}
       composer={
-        <ChatComposer
-          client={client}
-          session={session}
-          visible={visible}
-          pickFilePaths={pick}
-          allowDirectory
-          shellCommands={false}
-        />
+        <>
+          <div className="flex shrink-0 items-center justify-end gap-1 px-3 py-1">
+            <button
+              type="button"
+              className="inline-flex whitespace-nowrap text-xs text-muted-foreground py-1.5 items-center gap-1 rounded-md px-2 hover:bg-muted hover:text-foreground"
+              onClick={sync}
+              title={syncLabel}
+              aria-label={syncLabel}
+            >
+              <RefreshCw size={13} />
+              {zh ? "引用主聊进展" : "Quote progress"}
+            </button>
+
+            <button
+              type="button"
+              disabled={
+                pending ||
+                session.state !== "idle" ||
+                !delta.ready ||
+                !!session.error ||
+                session.lastStopReason === "cancelled" ||
+                session.restoring ||
+                !session.attached
+              }
+              onClick={apply}
+              className="flex items-center gap-1 rounded-md px-2 py-1.5 text-xs text-blue-500 hover:bg-blue-500/10 disabled:text-muted-foreground disabled:opacity-50"
+            >
+              <ArrowLeftToLine size={14} />
+              {zh ? "应用到主会话" : "Apply to main chat"}
+            </button>
+          </div>
+          <ChatComposer
+            client={client}
+            session={session}
+            visible={visible}
+            pickFilePaths={pick}
+            allowDirectory
+            shellCommands={false}
+          />
+        </>
       }
     />
   )

@@ -35,6 +35,19 @@ function fade() {
   }, 950)
 }
 
+// The overlay is attached to document.body, so the chat pane cannot clip it.
+// Narrow layouts place the side chat over the main pane without resizing it.
+function trackBounds(el: HTMLElement, rect: DOMRect) {
+  const left = rect.left + el.clientLeft
+  const right = left + el.clientWidth
+  const panel = el.closest<HTMLElement>(".didi-conversation > *")
+  if (!panel) return { left, right }
+  const bounds = panel.getBoundingClientRect()
+  const side = panel.nextElementSibling
+  const edge = side?.matches(".didi-side-panel") ? side.getBoundingClientRect().left : bounds.right
+  return { left: Math.max(left, bounds.left), right: Math.min(right, bounds.right, edge) }
+}
+
 function thumb(vertical: boolean) {
   const bar = document.createElement("div")
   bar.className = vertical ? "app-thumb-y" : "app-thumb-x"
@@ -62,20 +75,23 @@ function thumb(vertical: boolean) {
       active.scrollBy(e.deltaX, e.deltaY)
     }
   }
-  return (el: HTMLElement, rect: DOMRect, style: CSSStyleDeclaration) => {
+  return (el: HTMLElement, rect: DOMRect, style: CSSStyleDeclaration, bounds: ReturnType<typeof trackBounds>) => {
     const size = vertical ? el.clientHeight : el.clientWidth
     const extent = vertical ? el.scrollHeight : el.scrollWidth
     const overflow = vertical ? style.overflowY : style.overflowX
+    const width = bounds.right - bounds.left
     bar.hidden =
+      width < (vertical ? 10 : 36) ||
       size < 36 ||
       extent <= size + 1 ||
       (!/auto|scroll|overlay/.test(overflow) && el !== document.scrollingElement)
     if (bar.hidden) return
-    const track = size - 6
+    // Compress only the track. The content and the actual scroll range stay intact.
+    const track = (vertical ? size : width) - 6
     const length = Math.max(24, (track * size) / extent)
     ratio = (extent - size) / (track - length)
     const offset = Math.max(0, Math.min(track - length, (vertical ? el.scrollTop : el.scrollLeft) / ratio))
-    const x = rect.left + el.clientLeft + (vertical ? el.clientWidth - 10 : 3 + offset)
+    const x = vertical ? bounds.right - 10 : bounds.left + 3 + offset
     const y = rect.top + el.clientTop + (vertical ? 3 + offset : el.clientHeight - 10)
     bar.style.transform = "translate3d(" + x + "px," + y + "px,0)"
     bar.style.width = (vertical ? 10 : length) + "px"
@@ -84,6 +100,12 @@ function thumb(vertical: boolean) {
 }
 const vertical = thumb(true)
 const horizontal = thumb(false)
+let observedPane: Element | null = null
+function updateTrack() {
+  if (root.hasAttribute("data-visible") && !frame) frame = requestAnimationFrame(draw)
+}
+const paneResize = new ResizeObserver(updateTrack)
+const paneChange = new MutationObserver(updateTrack)
 function draw() {
   frame = 0
   if (!active?.isConnected || !active.getClientRects().length) {
@@ -99,8 +121,19 @@ function draw() {
     return
   }
   const style = getComputedStyle(active)
-  vertical(active, rect, style)
-  horizontal(active, rect, style)
+  const pane = active.closest(".didi-conversation")
+  if (pane !== observedPane) {
+    paneResize.disconnect()
+    paneChange.disconnect()
+    observedPane = pane
+    if (pane) {
+      paneResize.observe(pane)
+      paneChange.observe(pane, { childList: true })
+    }
+  }
+  const bounds = trackBounds(active, rect)
+  vertical(active, rect, style, bounds)
+  horizontal(active, rect, style, bounds)
   root.setAttribute("data-visible", "")
 }
 function show(target: EventTarget | null, scroll: boolean) {
@@ -145,6 +178,8 @@ if (import.meta.hot)
   import.meta.hot.dispose(() => {
     controller.abort()
     canvasMotion.disconnect()
+    paneResize.disconnect()
+    paneChange.disconnect()
     cancelAnimationFrame(frame)
     clearTimeout(timer)
     root.remove()

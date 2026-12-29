@@ -52,10 +52,14 @@ export class DidiClient extends CodexClient {
     return rows
   }
 
-  async createSide(parent: string, cwd: string, storage: SideStorage) {
+  async createSide(parent: string, cwd: string, storage: SideStorage, summary = false) {
     if (this.sideRows.has(parent)) throw Error("Nested side chats are not supported")
     if (!this.verifiedParents.has(parent)) await this.listSides(parent, cwd)
-    const id = await this.fork(parent, cwd, { systemPrompt: boundary, meta: { didiSideChat: storage } })
+    const id = await this.fork(parent, cwd, {
+      systemPrompt: summary ? boundary + " Only draft text. Never use tools or perform actions." : boundary,
+      configOptions: summary ? [{ configId: "mode", type: "id", value: "read-only" }] : undefined,
+      meta: { didiSideChat: storage },
+    })
     this.skipForkTitle.delete(id)
     const row = this.sideRows.get(id)
     if (!row) throw Error("Missing Side Chat identity")

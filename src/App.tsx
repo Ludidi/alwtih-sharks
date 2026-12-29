@@ -290,8 +290,17 @@ export function App() {
   const side = useSideChats(session, chatVisible, !!mode.active || mode.switching)
   const status = connection === "ready" ? null : connection === "connecting" ? t("connecting") : connection
   const header = (
-    <DesktopHeader title={session ? (session.title ?? t("untitled")) : null} status={status} error={error ?? connectionError}>
-      {side.trigger}{mode.toggle}
+    <DesktopHeader
+      title={session && (
+        <span className="flex min-w-0 items-center gap-1.5" data-tauri-drag-region>
+          <span className="truncate" data-tauri-drag-region>{session.title ?? t("untitled")}</span>
+          {side.trigger}
+        </span>
+      )}
+      status={status}
+      error={error ?? connectionError}
+    >
+      {mode.toggle}
       <PanelSize panel="chat" w={workbench} />
     </DesktopHeader>
   )
@@ -326,7 +335,7 @@ export function App() {
                 {globalForms[0] !== undefined && <ElicitationForm action={globalForms[0]} total={globalForms.length} />}
               </ConversationProvider>
               <div className="didi-conversation">
-              <div className="relative flex min-h-0 min-w-0 flex-1 flex-col" ref={side.main} onKeyDownCapture={side.onKeyDownCapture} onContextMenuCapture={side.selection}>
+              <div className="relative flex min-h-0 min-w-0 flex-1 flex-col" ref={side.main} onKeyDownCapture={side.onKeyDownCapture}>
               {side.menu}
               {mode.switching ? (
                 <>
@@ -339,6 +348,7 @@ export function App() {
                   cli={{ header, close: mode.close }} />
               ) : session ? (
                 <ConversationView
+                  timeline={side.timeline}
                   {...{ visible: chatVisible }}
                   key={session.id}
                   session={session}

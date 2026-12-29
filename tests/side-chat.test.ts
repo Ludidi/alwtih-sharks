@@ -1,3 +1,4 @@
+import { sideStatus } from "../src/side-chat/status"
 import { expect, test } from "bun:test"
 import { createFakeAgent, FakeHubPort } from "@alwith/module-chat/testing"
 import { DidiClient, boundary } from "../src/side-chat/client"
@@ -54,4 +55,18 @@ test("saved side chat listing is paged by parent and keeps children out of Chats
   expect(rows.every((r) => r.parent === parent)).toBe(true)
   expect(client.state.sessionList.some((r) => client.sideRows.has(r.sessionId))).toBe(false)
   await expect(client.createSide("two", "/test", "temporary")).rejects.toThrow("Nested")
+})
+
+test("the side chat indicator reflects only this parent's current activity in priority order", () => {
+  const rows = [{ id: "a" }, { id: "b" }, { id: "c" }]
+  const states = {
+    a: { state: "done", since: 10 },
+    b: { state: "running", since: 5 },
+    c: { state: "requires_action", since: 11 },
+  } as const
+  expect(sideStatus([], states, 10)).toBeUndefined()
+  expect(sideStatus(rows.slice(0, 1), states, 11)).toBeUndefined()
+  expect(sideStatus(rows.slice(0, 1), states, 10)).toBe("bg-blue-500")
+  expect(sideStatus(rows.slice(0, 2), states, 10)).toBe("bg-yellow-500")
+  expect(sideStatus(rows, states, 10)).toBe("bg-red-500")
 })
