@@ -27,6 +27,7 @@ export default defineConfig({
       "monaco-editor",
       "diff2html",
       "diff2html/lib/types",
+      "lru_map",
       "use-sync-external-store/shim",
       "use-sync-external-store/shim/with-selector",
       // module-chat loads Mermaid only when a conversation shows a diagram.
