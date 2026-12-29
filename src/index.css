@@ -29,6 +29,15 @@
 
 @source "../node_modules/@alwith/module-desktop-shell/*.js";
 
+/* The desktop viewport stays put when a nested scroller reaches its edge. */
+html:has(.main-window-body) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+html:has(.main-window-body) :is(body, #root) {
+  overflow: clip;
+}
+
 /* The conversation owns its header. Keep the shared terminal body and search. */
 [data-codex-term] [data-terminal-workspace] > .alwith-tab-strip {
   display: none;
