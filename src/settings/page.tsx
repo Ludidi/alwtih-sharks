@@ -1,4 +1,5 @@
 import { errorMessage } from "../error-message"
+import { TrackpadSettings } from "./trackpad"
 import { ModeSetting } from "./select"
 import { Switch } from "@nyssance/shadcn/vega/components/ui/switch"
 import { awakeKey } from "../workspace/task-power"
@@ -8,7 +9,7 @@ import {WorkspaceSettings} from "./workspace"
 import {TerminalSettings} from "./terminal"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { CodeXmlIcon, PanelsTopLeftIcon, SquareTerminalIcon, ContrastIcon, CpuIcon, InfoIcon, LogOutIcon, SlidersHorizontalIcon, UserIcon } from "lucide-react"
+import { TouchpadIcon, CodeXmlIcon, PanelsTopLeftIcon, SquareTerminalIcon, ContrastIcon, CpuIcon, InfoIcon, LogOutIcon, SlidersHorizontalIcon, UserIcon } from "lucide-react"
 import {
   AboutSection,
   AppearanceSection,
@@ -58,6 +59,7 @@ export function SettingsPage() {
     { id: "appearance", label: labels.appearance, icon: ContrastIcon },
     { id: "editor", label: i18n.language.startsWith("zh") ? "编辑器" : "Editor", icon: CodeXmlIcon },
     { id: "workspace", label: i18n.language.startsWith("zh") ? "面板布局" : "Panel layout", icon: PanelsTopLeftIcon },
+    { id: "trackpad", label: i18n.language.startsWith("zh") ? "触控板" : "Trackpad", icon: TouchpadIcon },
     { id: "terminal", label: i18n.language.startsWith("zh") ? "终端" : "Terminal", icon: SquareTerminalIcon },
     { id: "provider", label: i18n.t("settings.provider", { ns: "alwithChat" }), icon: CpuIcon },
     { id: "about", label: labels.about, icon: InfoIcon }
@@ -96,6 +98,8 @@ export function SettingsPage() {
         return <EditorSettings zh={i18n.language.startsWith("zh")} />
       case "workspace":
         return <WorkspaceSettings zh={i18n.language.startsWith("zh")} />
+      case "trackpad":
+        return <TrackpadSettings zh={i18n.language.startsWith("zh")} />
       case "terminal":
         return <TerminalSettings zh={i18n.language.startsWith("zh")} />
       case "provider":

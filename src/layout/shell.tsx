@@ -1,4 +1,5 @@
 import { ScreenLock } from "./screen-lock"
+import { QuotaProvider } from "./quota-state"
 import { GptQuota } from "./gpt-quota"
 import { CliStatus } from "./cli-status"
 import { SidebarOverlayContext } from "@alwith/module-chat/session-list"
@@ -12,18 +13,21 @@ function NavigationOverlayBridge({ children }: { children: ReactNode }) {
 
 export function Shell({ navigation, ...props }: ComponentProps<typeof DesktopWorkspace>) {
   return (
-    <DesktopWorkspace
-      statusBar={
-        <>
-          <div className="min-w-0 flex-1">
-            <GptQuota />
-          </div>
-          <ScreenLock />
-          <CliStatus />
-        </>
-      }
-      {...props}
-      navigation={<NavigationOverlayBridge>{navigation}</NavigationOverlayBridge>}
-    />
+    <QuotaProvider>
+      <DesktopWorkspace
+        statusBar={
+          <>
+            <div className="min-w-0 flex-1">
+              <GptQuota />
+            </div>
+            <ScreenLock />
+            <CliStatus />
+          </>
+        }
+        {...props}
+        trackpad={false}
+        navigation={<NavigationOverlayBridge>{navigation}</NavigationOverlayBridge>}
+      />
+    </QuotaProvider>
   )
 }

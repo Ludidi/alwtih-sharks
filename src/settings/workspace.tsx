@@ -71,8 +71,8 @@ export function WorkspaceSettings({ zh }: { zh: boolean }) {
         </div>
         <p className="mt-1 text-xs leading-5 text-muted-foreground">
           {zh
-            ? "点击右上角的「＋」后右键点击面板，或在缩略图中点击图钉。"
-            : "Right-click a panel in the + menu or use the pin in the overview."}
+            ? "双击窗口底部进入缩略图视图，悬停在面板上并点击图钉。"
+            : "Double-click the bottom bar, then hover over a panel and click its pin."}
           {prefs.pinned.length
             ? zh
               ? "固定的面板每次启动都会打开，位置跟随上次布局。"

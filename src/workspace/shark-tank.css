@@ -1,0 +1,53 @@
+.tank-viewport {
+  container: tank / size;
+  flex: 1;
+  min-height: 0;
+}
+
+.tank-track {
+  display: grid;
+  height: 100%;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  grid-template-rows: minmax(0, 1fr);
+  align-content: center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  padding-block: 4px;
+}
+
+.tank-track > [data-widget] {
+  width: min(88cqw, clamp(320px, 30cqw, 420px));
+}
+
+.tank-track > [data-widget="tokens"] {
+  grid-row: 1 / -1;
+  width: min(88cqw, 920px);
+}
+
+@container tank (min-height: 532px) {
+  .tank-track {
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.tank-track[data-dragging],
+.tank-track[data-dragging] * {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.tank-track > [data-lifted] {
+  z-index: 2;
+  pointer-events: none;
+  background-color: var(--background);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 16%);
+}
+
+.tank-track > [data-drop-target] {
+  background-color: color-mix(in srgb, var(--background), #3b82f6 12%);
+  border-color: #3b82f6;
+  outline: 2px solid #3b82f6;
+  outline-offset: 1px;
+}

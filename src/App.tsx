@@ -204,7 +204,7 @@ export function App() {
     await mode.navigate(async () => {
       await client.discardDraft("main")
       const id = await client.prepareDraft("main", cwd)
-      show(id)
+      show(id, "new")
       // Started from a 收藏 group: the draft joins it right away, as in U.
       if (collectionId !== undefined) await collections.dispatch({ type: "add", collectionId, sessionId: id })
     }).catch(report)
@@ -213,7 +213,7 @@ export function App() {
   async function sendToMainChat(text: string) {
     const id = await mode.navigate(async () => {
       const next = await client.createQuickChat()
-      show(next)
+      show(next, "new")
       return next
     })
     await client.prompt(id, [{type: "text", text}])
@@ -302,7 +302,7 @@ export function App() {
       <CollectionProvider store={collections}>
       <Shell
         overlays={<WorkspaceOverlays w={workbench} />}
-        toolbar={<WorkspaceTools workbench={workbench} enabled={!!session} openProject={changeProject} />}
+        toolbar={<WorkspaceTools workbench={workbench} enabled={!!session} />}
         leading={<LeadingScreen session={session} analyze={sendToMainChat} page={leadingPage} onPageChange={setLeadingPage} vibemonReady={vibemonReady} cwd={session?.cwd ?? null} />}
         navigation={<Navigation selectedId={selected} screen={screen} onOpenMenu={() => switchScreen("leading")} onSwitchScreen={() => switchScreen("main")} onNew={() => void newChat()} onNewInCollection={(collectionId) => void newChat(undefined, collectionId)} onSelect={(row) => void select(row)} onSettings={() => { void openDesktopSettings(t("settings")).catch(report) }} onShowVibemon={() => { void requestVibemon("open-vibemon").then(result => { if (result === "unavailable") { setLeadingPage("vibemon"); setScreen("leading") } }).catch(report) }} vibemonReady={vibemonReady} />}
         panes={[
@@ -312,7 +312,9 @@ export function App() {
             title: t("chat"),
             children: (
               <div className="main-chat-surface flex min-h-0 flex-1 flex-col">
-              <WorkspaceNavigation workbench={workbench} />
+              <WorkspaceNavigation workbench={workbench} dashboard={{
+                select, openPage: page => switchScreen("leading", page),
+              }} />
               <ChatPresence initialPanel={chatRequest.target ?? workbench.initialPanel} request={session && (chatRequest.target !== "chat" || workbench.visible("chat")) ? chatRequest.seq : 0} main={screen === "main" && workbench.visible("chat")} onVisible={setChatVisible} />
               <ConversationProvider host={host} client={client}>
                 <ConnectionNotice connection={connection} error={connectionError} onReconnect={() => { mode.navigate(async () => show(await reboot())).catch(report) }} />

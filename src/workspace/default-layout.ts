@@ -2,7 +2,13 @@ import { panels, type Panel, type Layout, readLayout, firstCount } from "./layou
 
 export const defaultLayoutKey = "didi.workspace.default.v2"
 export const availablePanels: readonly Panel[] = panels
-export type DefaultLayout = Layout & { solo: boolean; treeWidth?: number; closed?: Panel[] }
+type Split = { pair: [Panel, Panel]; ratio?: number }
+export type DefaultLayout = Layout & {
+  solo: boolean
+  treeWidth?: number
+  closed?: Panel[]
+  reservedSplit?: Split
+}
 export type StartupPreferences = {
   remember: boolean
   pinned: Panel[]
@@ -34,8 +40,8 @@ export function togglePin(prefs: StartupPreferences, id: Panel): StartupPreferen
   return { ...prefs, pinned }
 }
 
-// Keep a closed pin's slot without changing the visible layout. A new split
-// always takes precedence over a former neighbour that is no longer open.
+// Preserve a closed pin's last split separately while a temporary tool occupies it.
+// Only use this reservation at startup, never to change the live workspace.
 export function retainPinSlots(
   current: DefaultLayout,
   previous: DefaultLayout,
@@ -44,20 +50,35 @@ export function retainPinSlots(
   const closed = previous.panes.filter((id) => pins.includes(id) && !current.panes.includes(id))
   if (!closed.length) return current
   const panes = [...current.panes]
-  const pair = previous.panes.slice(0, 2)
-  const restorePair =
-    current.solo && !previous.solo && pair.every((id) => id === panes[0] || closed.includes(id))
-  const solo = current.solo && !restorePair
+  const first = panes.slice(0, current.solo ? 1 : 2)
+  const [left, right] = previous.panes
+  const prior: Split | undefined =
+    previous.reservedSplit ??
+    (!previous.solo && right ? { pair: [left, right], ratio: previous.ratio } : undefined)
+  const reservedSplit =
+    prior &&
+    prior.pair.some((id) => closed.includes(id)) &&
+    prior.pair.every((id) => closed.includes(id) || first.includes(id))
+      ? prior
+      : undefined
+  let min = current.solo ? 0 : 2
   for (const id of closed) {
-    const slot = previous.panes.indexOf(id)
-    const min = solo || (restorePair && slot < 2) ? 0 : 2
-    panes.splice(Math.max(slot, min), 0, id)
+    const slot = Math.max(previous.panes.indexOf(id), min)
+    panes.splice(slot, 0, id)
+    min = slot + 1
   }
-  return { ...current, panes, solo, closed }
+  const saved = { ...current, panes, closed }
+  if (current.solo && reservedSplit) return restoreSplit(saved, reservedSplit)
+  return reservedSplit ? { ...saved, reservedSplit } : saved
+}
+
+function restoreSplit(layout: DefaultLayout, { pair, ratio }: Split): DefaultLayout {
+  const panes = [...pair, ...layout.panes.filter((id) => !pair.includes(id))]
+  return { ...layout, panes, solo: false, ratio }
 }
 
 export function startupLayout(prefs: StartupPreferences, last: DefaultLayout): DefaultLayout {
-  const { closed, ...layout } = last
+  const { closed, reservedSplit, ...layout } = last
   const panes = last.panes.filter(
     (id) => id === "chat" || prefs.pinned.includes(id) || (prefs.remember && !closed?.includes(id)),
   )
@@ -69,7 +90,10 @@ export function startupLayout(prefs: StartupPreferences, last: DefaultLayout): D
     else panes.push("chat")
   }
   for (const id of prefs.pinned) if (!panes.includes(id)) panes.push(id)
-  return { ...layout, panes, solo }
+  const next = { ...layout, panes, solo }
+  if (!last.solo && solo && reservedSplit && reservedSplit.pair.every((id) => panes.includes(id)))
+    return restoreSplit(next, reservedSplit)
+  return next
 }
 
 export function preferencesForLayout(layout: DefaultLayout, remember: boolean): StartupPreferences {
@@ -89,7 +113,8 @@ export function factoryLayout(): DefaultLayout {
 export function readDefaults(raw: string | null, allowed = availablePanels): DefaultLayout {
   if (raw !== null) {
     try {
-      const { panes, solo, ratio, treeWidth, previousPair, chatRight, closed } = JSON.parse(raw)
+      const { panes, solo, ratio, treeWidth, previousPair, chatRight, closed, reservedSplit } =
+        JSON.parse(raw)
       if (
         Array.isArray(panes) &&
         typeof solo === "boolean" &&
@@ -99,19 +124,30 @@ export function readDefaults(raw: string | null, allowed = availablePanels): Def
         // Removing a retired panel must not pull a later page into the split.
         const isAvailable = (id: string): id is Panel => allowed.some((panel) => panel === id)
         const visible = panes.filter(isAvailable)
+        const validPair = (pair: unknown): pair is [Panel, Panel] =>
+          Array.isArray(pair) &&
+          pair.length === 2 &&
+          pair[0] !== pair[1] &&
+          pair.every((id) => allowed.includes(id))
+        const validRatio = (r: unknown): r is number => typeof r === "number" && r > 0 && r < 1
         if (visible.length)
           return {
             panes: visible,
             ...(Array.isArray(closed) ? { closed: visible.filter((id) => closed.includes(id)) } : {}),
-            ...(Number.isFinite(ratio) && ratio > 0 && ratio < 1 ? { ratio } : {}),
+            ...(validRatio(ratio) ? { ratio } : {}),
+            ...(validPair(reservedSplit?.pair) &&
+            reservedSplit.pair.every((id: Panel) => visible.includes(id)) &&
+            reservedSplit.pair.some((id: Panel) => Array.isArray(closed) && closed.includes(id))
+              ? {
+                  reservedSplit: {
+                    pair: reservedSplit.pair,
+                    ratio: validRatio(reservedSplit.ratio) ? reservedSplit.ratio : undefined,
+                  },
+                }
+              : {}),
             ...(Number.isFinite(treeWidth) && treeWidth >= 185 ? { treeWidth } : {}),
             ...(typeof chatRight === "boolean" ? { chatRight } : {}),
-            ...(Array.isArray(previousPair) &&
-            previousPair.length === 2 &&
-            previousPair[0] !== previousPair[1] &&
-            previousPair.every((id) => allowed.includes(id))
-              ? { previousPair: [previousPair[0], previousPair[1]] as [Panel, Panel] }
-              : {}),
+            ...(validPair(previousPair) ? { previousPair } : {}),
             solo: solo || !isAvailable(panes[0]) || !isAvailable(panes[1]),
           }
       }

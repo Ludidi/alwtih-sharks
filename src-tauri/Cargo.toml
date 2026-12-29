@@ -36,6 +36,7 @@ serde_json = "1"
 tauri = { version = "3.0.0-alpha.7", features = ["protocol-asset"] }
 tauri-plugin-dialog = { version = "3.0.0-alpha.4", default-features = false, features = ["xdg-portal"] }
 tauri-plugin-http = "3.0.0-alpha.3"
+tauri-plugin-notification = "3.0.0-alpha.3"
 tauri-plugin-log = "3.0.0-alpha.3"
 tauri-plugin-os = "3.0.0-alpha.3"
 tauri-plugin-opener = "3.0.0-alpha.3"
@@ -47,7 +48,9 @@ tempfile = "3.27"
 keepawake = "0.6"
 
 [target.'cfg(target_os = "macos")'.dependencies]
-objc2-app-kit = { version = "0.3", default-features = false, features = ["NSPasteboard", "NSPasteboardItem"] }
+block2 = "0.6"
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["NSPasteboard", "NSPasteboardItem", "NSEvent", "NSWindow", "block2"] }
 
 # The terminal Tauri transport ships in the published npm package.
 [patch.crates-io]

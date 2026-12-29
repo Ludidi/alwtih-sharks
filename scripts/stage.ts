@@ -82,7 +82,7 @@ console.log(`emojibase -> ${emojiDirectory}`)
 // ALwith libraries take the application identity; licence files stay plain resources.
 const nativeDirectory = join(resources, "native")
 rmSync(nativeDirectory, { recursive: true, force: true })
-for (const module of ["extension", "fs", "auth", "device"]) {
+for (const module of ["extension", "fs", "auth", "device", "chat"]) {
   for (const file of stageNativeModule(import.meta.url, module, triple, nativeDirectory, licenses)) {
     if (file.signing === "resign" && process.env.APPLE_SIGNING_IDENTITY) await sign(file.path)
   }

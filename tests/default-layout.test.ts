@@ -11,7 +11,7 @@ import {
   startupLayout,
   readDefaults,
 } from "../src/workspace/default-layout"
-import { firstCount, panels } from "../src/workspace/layout"
+import { firstCount, panels, closePanel, openPanel } from "../src/workspace/layout"
 
 test("old selections migrate without appending test panels, invalid selections stay usable", () => {
   expect(readDefaults('["files","chat"]')).toEqual({ panes: ["files", "chat"], solo: false })
@@ -142,4 +142,32 @@ test("closing a pinned solo first page keeps its position before later pages", (
   const last = readDefaults('{"panes":["files","chat","browser"],"solo":true}')
   const saved = retainPinSlots({ panes: ["chat", "browser"], solo: true }, last, ["files"])
   expect(startupLayout({ remember: true, pinned: ["files"] }, saved)).toEqual(last)
+})
+
+test("temporary replacements only yield their slot if filtered at startup", () => {
+  for (const pair of [
+    ["files", "chat"],
+    ["chat", "files"],
+  ] as const) {
+    const original = readDefaults(
+      JSON.stringify({ panes: [...pair, "terminal"], solo: false, ratio: 0.43, treeWidth: 194 }),
+    )
+    const prefs = readPreferences('{"remember":false,"pinned":["files","terminal"]}')
+    const live = closePanel(original, "files")
+    const saved = retainPinSlots(snapshotLayout(live, 194), original, prefs.pinned)
+    const replacement = openPanel(live, "browser")
+    const next = snapshotLayout({ ...replacement, ratio: 0.6 }, 194)
+    const stored = readDefaults(JSON.stringify(retainPinSlots(next, saved, prefs.pinned)))
+    const last = readDefaults(JSON.stringify(retainPinSlots(next, stored, prefs.pinned)))
+    const restored = startupLayout(prefs, last)
+    expect(pagesOf(restored)).toEqual([[...pair], ["terminal"]])
+    expect(restored.ratio).toBe(0.43)
+    expect(restored.treeWidth).toBe(194)
+    expect(pagesOf(startupLayout({ ...prefs, remember: true }, last))[0]).toEqual(
+      replacement.panes.slice(0, 2),
+    )
+    expect(startupLayout(togglePin(prefs, "browser"), last).ratio).toBe(0.6)
+    expect(pagesOf(startupLayout(togglePin(prefs, "files"), last))).toEqual([["chat"], ["terminal"]])
+    expect(pagesOf(next)[0]).toEqual(replacement.panes.slice(0, 2))
+  }
 })

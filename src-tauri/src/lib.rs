@@ -3,6 +3,8 @@ mod awake;
 mod feed;
 mod runtime;
 mod terminal_paste;
+#[cfg(target_os = "macos")]
+mod swipe;
 
 use tauri::{Emitter, Manager};
 
@@ -12,6 +14,7 @@ pub fn run() {
         .runtime(tauri_runtime_wry::Wry::default())
         .plugin(tauri_plugin_log::Builder::new().level(log::LevelFilter::Info).build())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_os::init())
         .plugin(alwith_desktop_shell::init("en"))
@@ -29,9 +32,10 @@ pub fn run() {
             development_directory: native_development_directory(),
         }))
         // Model providers (API keys, custom providers) and skill documents: module-chat's plugin over this app's Runtime.
-        .plugin(alwith_chat::init(alwith_chat::runtime_fn(|app| {
-            app.state::<runtime::RuntimeState>().current()
-        })))
+        .plugin(alwith_chat::init_with_library(
+            alwith_chat::runtime_fn(|app| app.state::<runtime::RuntimeState>().current()),
+            native_development_directory(),
+        ))
         .plugin(alwith_fs::init(alwith_fs::Config {
             development_directory: native_development_directory(),
             ..Default::default()
@@ -54,11 +58,17 @@ pub fn run() {
     #[cfg(feature = "hasgard-testing")]
     let builder = builder.plugin(tauri_plugin_hasgard::init());
     builder
+        .setup(|_app| {
+            #[cfg(target_os = "macos")]
+            swipe::install(_app);
+            Ok(())
+        })
         .manage(runtime::RuntimeState::default())
         .invoke_handler(tauri::generate_handler![
             awake::set_task_awake,
             browser::browser_action,
             feed::read_feed,
+            feed::notify_reset,
             terminal_paste::terminal_file_urls,
             terminal_paste::save_terminal_paste,
             runtime::codex_terminal_path,
@@ -74,6 +84,8 @@ pub fn run() {
         })
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::Destroyed = event && window.label() == "main" {
+                #[cfg(target_os = "macos")]
+                swipe::remove();
                 let _ = awake::set(false);
                 runtime::shutdown_blocking(window.app_handle());
             }

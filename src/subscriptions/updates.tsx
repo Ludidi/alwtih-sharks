@@ -107,6 +107,15 @@ function loadSnapshot(key: string, account: string | undefined, channel: Channel
   return legacy ? splitSnapshot(JSON.parse(legacy), channel) : null
 }
 
+export function cachedSubscription(account: string | undefined, channel: Channel) {
+  if (!account) return null
+  try {
+    return loadSnapshot("updates.v2." + channel + "." + account, account, channel)
+  } catch {
+    return null
+  }
+}
+
 export const cliReleasesChanged = "didi:cli-releases-changed"
 
 export function cachedCliVersion(account: string | undefined) {

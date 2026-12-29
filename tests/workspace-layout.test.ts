@@ -212,3 +212,37 @@ test("closing terminal in a narrow window keeps the user's split preference on r
     expect(widths(remaining, 1000)).toEqual(solo ? [1000, 1200] : [440, 560])
   }
 })
+
+test("opening a new tool in a narrow window preserves the requested split even if another pair fits", () => {
+  for (const panes of [
+    ["chat", "files"],
+    ["files", "chat"],
+  ] as const) {
+    const initial: Layout = { panes: [...panes], ratio: 0.43, solo: false }
+    for (const budget of [600, 680]) {
+      expect(firstCount(initial, budget)).toBe(1)
+      const next = openPanel(initial, "browser", chatOnRight(initial), budget)
+      expect(next).toEqual({ ...initial, panes: [...panes, "browser"] })
+      expect(firstCount(next, 1000)).toBe(2)
+      expect(paneWidth(next, panes[0], 1000, 1200)).toBe(430)
+    }
+  }
+})
+
+test("a user-detached pair stays apart after adding another page in a narrow window", () => {
+  const detached = expand({ panes: ["chat", "files"], ratio: 0.45 }, "files")
+  const next = openPanel(detached, "terminal", false, 600)
+  expect(next).toEqual({ ...detached, panes: ["chat", "files", "terminal"] })
+  expect(firstCount(next, 1000)).toBe(1)
+})
+
+test("new chats inherit the current layout and focus chat, startup still reads defaults", () => {
+  const current = {
+    layout: { panes: ["files", "chat", "terminal"], ratio: 0.46 } as Layout,
+    region: "terminal",
+    cwd: "/a",
+  }
+  expect(sessionNavigation("new", current, "/a")).toEqual({ layout: current.layout, target: "chat" })
+  expect(sessionNavigation("new", current, "/b")).toEqual({ layout: current.layout, target: "chat" })
+  expect(sessionNavigation("startup", current)).toEqual({ layout: undefined, target: null })
+})

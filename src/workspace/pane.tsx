@@ -1,41 +1,24 @@
+import type { TankActions } from "./shark-tank"
+import { SecondFloor } from "./second-floor"
+import { SwipeShark } from "./swipe-shark"
 import { PanelSize } from "./panel-size"
 import { useMemo, useEffect, useLayoutEffect, useState, useRef, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
-import { open } from "@tauri-apps/plugin-dialog"
-import { openDesktopSettings } from "@alwith/module-desktop-shell/native"
 import { useDesktopCanvas } from "@alwith/module-desktop-shell/react"
-import {
-  GlobeIcon,
-  PlusIcon,
-  SmartphoneIcon,
-  FolderOpenIcon,
-  PanelsTopLeftIcon,
-  SquareTerminalIcon,
-  MessageSquareIcon,
-  Settings2Icon,
-  PinIcon,
-  PinOffIcon,
-  ArrowRightToLineIcon,
-  XIcon,
-} from "lucide-react"
+import { GlobeIcon, PlusIcon, SmartphoneIcon, PanelsTopLeftIcon, SquareTerminalIcon } from "lucide-react"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@nyssance/shadcn/vega/components/ui/dropdown-menu"
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuTrigger,
-  ContextMenuItem,
-} from "@/components/ui/context-menu"
+import { useSwipe } from "./use-swipe"
 import { usePanelMotion } from "./panel-motion"
 import { Files } from "./files"
 import { report } from "./shared"
 import { client } from "../client"
-import { availablePanels, snapshotLayout, factoryLayout, togglePin } from "./default-layout"
-import { loadDefaults, useDefaults, savePreferences, rememberLayout, releaseComposerFocus } from "./defaults"
+import { availablePanels, snapshotLayout } from "./default-layout"
+import { loadDefaults, rememberLayout, releaseComposerFocus } from "./defaults"
 import { preferences } from "./terminal"
 import {
   canExchange,
@@ -91,12 +74,7 @@ export function useWorkbench(id: string | null, main: boolean) {
     navigate((prev) => ({ seq: prev.seq + 1, panel: next.panes.includes(focus) ? focus : next.panes[0] }))
   }
   function reveal(panel: Panel) {
-    if (visible(panel)) return update(layout, panel)
-    const next =
-      count === 1 && !canFit(panel)
-        ? { panes: [...layout.panes, panel], solo: true }
-        : openPanel(active, panel, chatRight)
-    update(next, panel)
+    update(openPanel(layout, panel, chatRight, budget), panel)
   }
   function close(panel: Exclude<Panel, "chat">) {
     // A narrow viewport can temporarily separate the first pair. Close against
@@ -197,29 +175,14 @@ export function useWorkbench(id: string | null, main: boolean) {
     zh,
     maximize,
     collapseRight,
-    reset: () => {
-      const defaults = factoryLayout()
-      update(defaults, defaults.panes[0])
-    },
     treeWidth,
     setTreeWidth,
     initialPanel: layout.panes[0],
   }
 }
 
-export function WorkspaceTools({
-  workbench: w,
-  enabled,
-  openProject,
-}: {
-  workbench: WorkbenchState
-  enabled: boolean
-  openProject: (path: string) => Promise<void>
-}) {
+export function WorkspaceTools({ workbench: w, enabled }: { workbench: WorkbenchState; enabled: boolean }) {
   const { zh } = w
-  const prefs = useDefaults()
-  const [target, setTarget] = useState<Exclude<Panel, "chat"> | null>(null)
-  const pinned = target && prefs.pinned.includes(target)
   const title = zh ? "打开面板" : "Open panel"
   const tools = {
     files: { label: zh ? "工作区" : "Workspace", Icon: PanelsTopLeftIcon },
@@ -227,108 +190,56 @@ export function WorkspaceTools({
     browser: { label: zh ? "浏览器" : "Browser", Icon: GlobeIcon },
     device: { label: zh ? "设备" : "Device", Icon: SmartphoneIcon },
   }
-  const openFolder = async () => {
-    try {
-      const path = await open({
-        directory: true,
-        multiple: false,
-        title: zh ? "打开项目文件夹" : "Open project folder",
-      })
-      if (path) await openProject(path)
-    } catch (e) {
-      report(e)
-    }
-  }
   return (
-    <ContextMenu>
-      <ContextMenuTrigger
-        className="ms-auto me-2 flex h-full items-center [-webkit-app-region:no-drag]"
-        data-workbench-tools=""
-        onContextMenuCapture={(e) => {
-          const id = (e.target as Element).closest<HTMLElement>("[data-panel-tool]")?.dataset.panelTool
-          setTarget(id && Object.hasOwn(tools, id) ? (id as keyof typeof tools) : null)
-        }}
-      >
-        <DropdownMenu modal={false}>
-          <DropdownMenuTrigger
-            aria-label={title}
-            title={title}
-            disabled={!enabled}
-            className="grid size-6 cursor-pointer place-items-center rounded-md hover:bg-accent aria-expanded:bg-accent disabled:opacity-50"
-          >
-            <PlusIcon size={17} />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align="end"
-            sideOffset={5}
-            className="min-w-36 [-webkit-app-region:no-drag]"
-            data-overlay=""
-          >
-            {(["files", "terminal", "browser", "device"] as const).map((panel) => {
-              const { label, Icon } = tools[panel]
-              const visible = w.visible(panel)
-              return (
-                <DropdownMenuItem
-                  key={panel}
-                  data-panel-tool={panel}
-                  aria-description={visible ? (zh ? "已打开" : "Open") : undefined}
-                  onClick={() => w.reveal(panel)}
-                >
-                  <Icon className="size-4" />
-                  {label}
-                </DropdownMenuItem>
-              )
-            })}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </ContextMenuTrigger>
-      <ContextMenuContent>
-        {target ? (
-          <>
-            <ContextMenuItem onClick={() => savePreferences(togglePin(prefs, target))}>
-              {pinned ? <PinOffIcon /> : <PinIcon />}
-              {pinned ? (zh ? "取消固定" : "Unpin panel") : zh ? "固定此面板" : "Pin panel"}
-            </ContextMenuItem>
-            {w.visible(target) && w.count === 2 && !w.later(target) && (
-              <ContextMenuItem onClick={() => w.maximize(target)}>
-                <ArrowRightToLineIcon />
-                {zh ? "移至下一屏" : "Move to next screen"}
-              </ContextMenuItem>
-            )}
-            {w.visible(target) && (
-              <ContextMenuItem onClick={() => w.close(target)}>
-                <XIcon />
-                {zh ? "关闭面板" : "Close panel"}
-              </ContextMenuItem>
-            )}
-          </>
-        ) : (
-          <>
-            <ContextMenuItem onClick={() => void openFolder()}>
-              <FolderOpenIcon />
-              {zh ? "打开项目文件夹" : "Open project folder"}
-            </ContextMenuItem>
-            <ContextMenuItem onClick={() => w.reveal("chat")}>
-              <MessageSquareIcon />
-              {zh ? "前往聊天框" : "Go to chat"}
-            </ContextMenuItem>
-            <ContextMenuItem onClick={w.reset}>
-              {zh ? "恢复默认布局" : "Restore default layout"}
-            </ContextMenuItem>
-            <ContextMenuItem
-              onClick={() => void openDesktopSettings(zh ? "设置" : "Settings", "workspace").catch(report)}
-            >
-              <Settings2Icon />
-              {zh ? "面板布局设置" : "Panel layout settings"}
-            </ContextMenuItem>
-          </>
-        )}
-      </ContextMenuContent>
-    </ContextMenu>
+    <div
+      className="ms-auto me-2 flex h-full items-center [-webkit-app-region:no-drag]"
+      data-workbench-tools=""
+      onContextMenu={(event) => event.preventDefault()}
+    >
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger
+          aria-label={title}
+          title={title}
+          disabled={!enabled}
+          className="grid size-6 cursor-pointer place-items-center rounded-md hover:bg-accent aria-expanded:bg-accent disabled:opacity-50"
+        >
+          <PlusIcon size={17} />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="end"
+          sideOffset={5}
+          className="min-w-36 [-webkit-app-region:no-drag]"
+          data-overlay=""
+        >
+          {(["files", "terminal", "browser", "device"] as const).map((panel) => {
+            const { label, Icon } = tools[panel]
+            const visible = w.visible(panel)
+            return (
+              <DropdownMenuItem
+                key={panel}
+                data-panel-tool={panel}
+                aria-description={visible ? (zh ? "已打开" : "Open") : undefined}
+                onClick={() => w.reveal(panel)}
+              >
+                <Icon className="size-4" />
+                {label}
+              </DropdownMenuItem>
+            )
+          })}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
   )
 }
 
-export function WorkspaceNavigation({ workbench }: { workbench: WorkbenchState }) {
+export function WorkspaceNavigation({
+  workbench,
+  dashboard,
+}: {
+  workbench: WorkbenchState
+  dashboard: TankActions
+}) {
+  const { preview, floor } = useSwipe(workbench)
   const canvas = useDesktopCanvas(),
     handled = useRef(0)
   const { request, setBudget, beforeClose } = workbench
@@ -355,7 +266,12 @@ export function WorkspaceNavigation({ workbench }: { workbench: WorkbenchState }
     })
     return () => cancelAnimationFrame(frame)
   }, [canvas, request])
-  return null
+  return (
+    <>
+      <SwipeShark element={preview} />
+      <SecondFloor element={floor} zh={workbench.zh} actions={dashboard} />
+    </>
+  )
 }
 export function Workbench({ cwd, workbench: w }: { cwd: string; workbench: WorkbenchState }) {
   return (

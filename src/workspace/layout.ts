@@ -52,9 +52,17 @@ function rememberPair(layout: Layout): Layout {
   return { ...layout, previousPair: [left, right], chatRight: chatOnRight(layout) }
 }
 
-export function openPanel(layout: Layout, id: Panel, chatRight = chatOnRight(layout)): Layout {
+export function openPanel(
+  layout: Layout,
+  id: Panel,
+  chatRight = chatOnRight(layout),
+  budget = Infinity,
+): Layout {
   if (layout.panes.includes(id)) return layout
+  // A split that is temporarily too wide still owns both slots.
   if (firstCount(layout) === 2) return { ...layout, panes: [...layout.panes, id] }
+  if (budget < minimum(layout.panes[0]) + minimum(id))
+    return { ...layout, panes: [...layout.panes, id], solo: true }
   const [first, ...tail] = layout.panes
   const last = layout.previousPair
   const samePair = last?.includes(first) && last.includes(id)
@@ -157,7 +165,7 @@ export function joinFirst(layout: Layout, from: Panel, side: "left" | "right", b
   return { panes: [...pair, ...rest.filter((p) => p !== from)], chatRight: chatOnRight(layout) }
 }
 
-export type OpenIntent = "startup" | "project" | "history" | "chat"
+export type OpenIntent = "new" | "startup" | "project" | "history" | "chat"
 
 export function sessionNavigation(
   intent: OpenIntent,
@@ -166,7 +174,9 @@ export function sessionNavigation(
 ) {
   const carry =
     current !== null &&
-    (intent === "project" || (intent === "history" && nextCwd !== undefined && current.cwd !== nextCwd))
+    (intent === "new" ||
+      intent === "project" ||
+      (intent === "history" && nextCwd !== undefined && current.cwd !== nextCwd))
   const target =
     intent === "startup"
       ? null

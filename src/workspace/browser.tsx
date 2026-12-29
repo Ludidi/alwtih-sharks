@@ -227,7 +227,7 @@ export function BrowserPanel({
       if (disposed || !node) return
       const r = node.getBoundingClientRect()
       const covered = document.querySelector(
-        '[data-atlas-overview-overlay],[data-browser-popup],dialog[open],[role="dialog"],[role="menu"],[data-drag="divider"]',
+        '[data-level-motion],[data-atlas-overview-overlay],[data-browser-popup],dialog[open],[role="dialog"],[role="menu"],[data-drag="divider"]',
       )
       const motion = pane?.getAnimations().find((a) => a.playState === "running")
       if (motion && !observed.has(motion)) {
@@ -266,7 +266,7 @@ export function BrowserPanel({
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ["open", "data-atlas-overview"],
+      attributeFilter: ["open", "data-atlas-overview", "data-level-motion"],
     })
     document.addEventListener("visibilitychange", layout)
     window.addEventListener("resize", layout)

@@ -1,4 +1,11 @@
 import { useMemo, useSyncExternalStore } from "react"
+import {
+  sharkPreference,
+  type SharkShape,
+  swipePreference,
+  readDistances,
+  type SwipeDistances,
+} from "./swipe"
 import { layoutKey } from "./layout"
 import {
   defaultLayoutKey,
@@ -21,18 +28,76 @@ export function releaseComposerFocus() {
 }
 
 const preferencesKey = "didi.workspace.startup.v2"
+const sharkKey = "sharks.workspace.swipe-shape.v1"
+const swipeKey = "sharks.workspace.swipe-mode.v1"
+const distancesKey = "sharks.workspace.swipe-distances.v2"
+const previousDistancesKey = "sharks.workspace.swipe-distances.v1"
+const oldSwipeKey = "sharks.workspace.three-finger-swipe.v1"
 const lastKey = "didi.workspace.last.v1"
 const changed = "didi:layout-preferences"
 
 function subscribe(callback: () => void) {
   function layoutChanged(event: StorageEvent) {
-    if (event.key === null || event.key === preferencesKey) callback()
+    if (
+      event.key === null ||
+      event.key === preferencesKey ||
+      event.key === sharkKey ||
+      event.key === swipeKey ||
+      event.key === distancesKey
+    )
+      callback()
   }
   window.addEventListener("storage", layoutChanged)
   window.addEventListener(changed, callback)
   return () => {
     window.removeEventListener("storage", layoutChanged)
     window.removeEventListener(changed, callback)
+  }
+}
+
+export function useSharkShape() {
+  return useSyncExternalStore(subscribe, () => sharkPreference(localStorage.getItem(sharkKey)))
+}
+
+export function setSharkShape(shape: SharkShape) {
+  try {
+    localStorage.setItem(sharkKey, shape)
+    window.dispatchEvent(new Event(changed))
+  } catch (error) {
+    report(error)
+  }
+}
+
+export function useSwipeMode() {
+  return useSyncExternalStore(subscribe, () =>
+    swipePreference(localStorage.getItem(swipeKey), localStorage.getItem(oldSwipeKey)),
+  )
+}
+
+export function setSwipeMode(mode: string) {
+  try {
+    localStorage.setItem(swipeKey, swipePreference(mode, null))
+    window.dispatchEvent(new Event(changed))
+  } catch (error) {
+    report(error)
+  }
+}
+
+export function useSwipeDistances() {
+  const raw = useSyncExternalStore(subscribe, () => localStorage.getItem(distancesKey))
+  return useMemo(() => {
+    if (raw !== null) return readDistances(raw)
+    const old = readDistances(localStorage.getItem(previousDistancesKey))
+    return old.appear === 20 && old.switchAt === 56 ? readDistances(null) : old
+  }, [raw])
+}
+
+export function setSwipeDistances(value: SwipeDistances) {
+  try {
+    localStorage.setItem(distancesKey, JSON.stringify(value))
+    window.dispatchEvent(new Event(changed))
+  } catch (error) {
+    report(error)
   }
 }
 
