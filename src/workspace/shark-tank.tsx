@@ -1,3 +1,4 @@
+import { PomodoroCard } from "./pomodoro-card"
 import "./shark-tank.css"
 import { useTankDrag } from "./tank-drag"
 import { useMemo, useState, useEffect, type ReactNode } from "react"
@@ -5,6 +6,7 @@ import {
   Activity,
   ChartColumn,
   CalendarDays,
+  Timer,
   ArrowDown,
   ArrowUp,
   ArrowUpRight,
@@ -62,6 +64,7 @@ const line =
   "flex min-h-9 w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left text-[13px] hover:bg-muted"
 const quiet = "text-xs text-muted-foreground"
 const icons = {
+  pomodoro: Timer,
   heatmap: CalendarDays,
   tokens: ChartColumn,
   quota: Gauge,
@@ -197,6 +200,7 @@ function Dashboard({ zh, actions, leave, account }: Props & { account?: string }
   const locale = zh ? "zh-CN" : "en-US"
   const labels = zh
     ? {
+        pomodoro: "番茄时钟",
         heatmap: "活跃热力图",
         tokens: "Token 用量",
         quota: "GPT 额度",
@@ -207,6 +211,7 @@ function Dashboard({ zh, actions, leave, account }: Props & { account?: string }
         updates: "订阅动态",
       }
     : {
+        pomodoro: "Pomodoro",
         heatmap: "Activity heatmap",
         tokens: "Token usage",
         quota: "GPT usage",
@@ -260,6 +265,7 @@ function Dashboard({ zh, actions, leave, account }: Props & { account?: string }
   const select = (row: SessionSummary) => leave(() => void actions.select(row))
   const empty = (text: string) => <p className={quiet + " my-auto text-center"}>{text}</p>
   const contents: Record<Widget, ReactNode> = {
+    pomodoro: <PomodoroCard zh={zh} />,
     heatmap: <ActivityHeatmap zh={zh} today={localDate(now)} />,
     tokens: <TokenUsage zh={zh} today={localDate(now)} />,
     quota: <QuotaCard />,

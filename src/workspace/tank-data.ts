@@ -3,9 +3,10 @@ import type { SessionSummary } from "@alwith/module-chat/session-list"
 export const widgets = [
   "quota",
   "heatmap",
-  "activity",
+  "pomodoro",
   "todos",
   "tokens",
+  "activity",
   "recent",
   "projects",
   "updates",
@@ -21,7 +22,12 @@ export function readTank(raw: string | null): TankPreferences {
   if (!raw) return defaults
   try {
     const value = JSON.parse(raw)
-    const order = [...new Set([...valid(value.order), ...widgets])]
+    const saved = valid(value.order)
+    // Keep existing custom order and put the new timer by the task list on upgrade.
+    if (!saved.includes("pomodoro") && saved.includes("todos")) {
+      saved.splice(saved.indexOf("todos"), 0, "pomodoro")
+    }
+    const order = [...new Set([...saved, ...widgets])]
     const hidden = valid(value.hidden)
     const todos = Array.isArray(value.todos)
       ? value.todos.filter(

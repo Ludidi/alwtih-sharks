@@ -44,7 +44,7 @@ test("weekly activity uses local calendar days and excludes archived sessions", 
 test("moving a widget across columns persists and can be reversed without disturbing hidden widgets", () => {
   const prefs = readTank(null)
   const order = moveWidget(prefs.order, "quota", "tokens")
-  expect(order.slice(0, 5)).toEqual(["heatmap", "activity", "todos", "tokens", "quota"])
+  expect(order.slice(0, 5)).toEqual(["heatmap", "pomodoro", "todos", "tokens", "quota"])
   const restored = readTank(JSON.stringify({ order, hidden: ["todos"] }))
   expect(restored.order).toEqual(order)
   expect(restored.hidden).toEqual(["todos"])

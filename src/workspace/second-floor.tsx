@@ -1,3 +1,5 @@
+import { PomodoroProvider } from "./pomodoro-card"
+import { usePlatformAuth } from "../auth/store"
 import { ChevronDown } from "lucide-react"
 import { createPortal } from "react-dom"
 import { useEffect, useState, type RefObject } from "react"
@@ -17,6 +19,8 @@ export function SecondFloor({
   zh: boolean
   actions: TankActions
 }) {
+  const account = usePlatformAuth((s) => s.user?.user_uuid)
+  const timerKey = "sharks.pomodoro.v1." + (account ?? "local")
   const modifier = platform() === "macos" ? "⌥" : "Alt"
   const back = zh ? "返回工作台" : "Back to workspace"
   const [visible, setVisible] = useState(false)
@@ -57,18 +61,20 @@ export function SecondFloor({
           <ChevronDown size={15} />
           {zh ? modifier + " + 双指下滑返回" : modifier + " + swipe down to return"}
         </button>
-        {visible && (
-          <SharkTank
-            zh={zh}
-            actions={actions}
-            leave={(action) => {
-              const floor = element.current
-              if (!floor?.open) return
-              floor.addEventListener("close", action, { once: true })
-              closeFloor(floor)
-            }}
-          />
-        )}
+        <PomodoroProvider key={timerKey} storageKey={timerKey} zh={zh}>
+          {visible && (
+            <SharkTank
+              zh={zh}
+              actions={actions}
+              leave={(action) => {
+                const floor = element.current
+                if (!floor?.open) return
+                floor.addEventListener("close", action, { once: true })
+                closeFloor(floor)
+              }}
+            />
+          )}
+        </PomodoroProvider>
       </div>
     </dialog>,
     document.body,
