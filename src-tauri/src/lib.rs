@@ -1,6 +1,7 @@
 mod browser;
 mod awake;
 mod feed;
+mod weather;
 mod runtime;
 mod terminal_paste;
 #[cfg(target_os = "macos")]
@@ -69,6 +70,8 @@ pub fn run() {
             browser::browser_action,
             feed::read_feed,
             feed::notify_reset,
+            weather::openweather,
+            weather::weather_preferences,
             terminal_paste::terminal_file_urls,
             terminal_paste::save_terminal_paste,
             runtime::codex_terminal_path,

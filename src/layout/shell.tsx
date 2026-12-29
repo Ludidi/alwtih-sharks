@@ -1,3 +1,4 @@
+import { Weather } from "./weather"
 import { ScreenLock } from "./screen-lock"
 import { QuotaProvider } from "./quota-state"
 import { GptQuota } from "./gpt-quota"
@@ -20,6 +21,7 @@ export function Shell({ navigation, ...props }: ComponentProps<typeof DesktopWor
             <div className="min-w-0 flex-1">
               <GptQuota />
             </div>
+            <Weather />
             <ScreenLock />
             <CliStatus />
           </>

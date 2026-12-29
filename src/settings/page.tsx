@@ -1,3 +1,4 @@
+import { WeatherSettings } from "./weather"
 import { AquariumSettings } from "./aquarium"
 import { errorMessage } from "../error-message"
 import { TrackpadSettings } from "./trackpad"
@@ -10,7 +11,7 @@ import {WorkspaceSettings} from "./workspace"
 import {TerminalSettings} from "./terminal"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { FishIcon, TouchpadIcon, CodeXmlIcon, PanelsTopLeftIcon, SquareTerminalIcon, ContrastIcon, CpuIcon, InfoIcon, LogOutIcon, SlidersHorizontalIcon, UserIcon } from "lucide-react"
+import { CloudSunIcon, FishIcon, TouchpadIcon, CodeXmlIcon, PanelsTopLeftIcon, SquareTerminalIcon, ContrastIcon, CpuIcon, InfoIcon, LogOutIcon, SlidersHorizontalIcon, UserIcon } from "lucide-react"
 import {
   AboutSection,
   AppearanceSection,
@@ -63,6 +64,7 @@ export function SettingsPage() {
     { id: "editor", label: i18n.language.startsWith("zh") ? "编辑器" : "Editor", icon: CodeXmlIcon },
     { id: "terminal", label: i18n.language.startsWith("zh") ? "终端" : "Terminal", icon: SquareTerminalIcon },
     { id: "trackpad", label: i18n.language.startsWith("zh") ? "触控板" : "Trackpad", icon: TouchpadIcon },
+    { id: "weather", label: i18n.language.startsWith("zh") ? "天气" : "Weather", icon: CloudSunIcon },
     { id: "aquarium", label: i18n.language.startsWith("zh") ? "像素鱼缸" : "Aquarium", icon: FishIcon },
     { id: "about", label: labels.about, icon: InfoIcon }
   ]
@@ -96,6 +98,8 @@ export function SettingsPage() {
         ) : null
       case "appearance":
         return <AppearanceSection language={i18n.language} />
+      case "weather":
+        return <WeatherSettings zh={i18n.language.startsWith("zh")} />
       case "aquarium":
         return <AquariumSettings zh={i18n.language.startsWith("zh")} />
       case "editor":
