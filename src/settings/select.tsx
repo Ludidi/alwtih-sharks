@@ -16,14 +16,17 @@ export function SettingSelect({
   items,
   value,
   change,
+  disabled,
 }: {
   title: string
-  items: { value: string; label: string }[]
+  items: { value: string; label: string; disabled?: boolean }[]
+  disabled?: boolean
   value: string
   change: (value: string) => void
 }) {
   return (
     <Select
+      disabled={disabled}
       items={items}
       value={value}
       onValueChange={(v) => {
@@ -41,7 +44,7 @@ export function SettingSelect({
       >
         <SelectGroup>
           {items.map((item) => (
-            <SelectItem key={item.value} value={item.value}>
+            <SelectItem key={item.value} value={item.value} disabled={item.disabled}>
               {item.label}
             </SelectItem>
           ))}

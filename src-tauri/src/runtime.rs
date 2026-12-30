@@ -46,7 +46,7 @@ pub fn shutdown_blocking(app: &AppHandle) {
     }
 }
 
-fn sidecar_path(name: &str) -> Result<PathBuf, String> {
+pub(crate) fn sidecar_path(name: &str) -> Result<PathBuf, String> {
     let exe = std::env::current_exe().map_err(|error| error.to_string())?;
     let directory = exe.parent().ok_or("executable has no parent directory")?;
     let file = if cfg!(windows) { format!("{name}.exe") } else { name.to_string() };
@@ -65,7 +65,7 @@ pub fn codex_terminal_path(window: WebviewWindow) -> Result<PathBuf, String> {
     sidecar_path("codex")
 }
 
-fn resources_dir(app: &AppHandle) -> Result<PathBuf, String> {
+pub(crate) fn resources_dir(app: &AppHandle) -> Result<PathBuf, String> {
     #[cfg(debug_assertions)]
     {
         let _ = app;

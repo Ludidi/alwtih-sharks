@@ -1,3 +1,4 @@
+import { useSidebarLive } from "../voice/sidebar-live"
 import { Aquarium } from "./aquarium"
 import { useAquariumVisible } from "./fish-data"
 import { sessionGroup } from "@alwith/module-chat/client"
@@ -71,6 +72,7 @@ export function Navigation({ selectedId, screen, onOpenMenu, onSwitchScreen, onN
   const { t, i18n } = useTranslation()
   const showAquarium = useAquariumVisible()
   const user = usePlatformAuth((state) => state.user)
+  const live = useSidebarLive(user?.user_uuid ?? "local", i18n.language.startsWith("zh"))
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null)
   const expansion = useSessionListExpansion()
   // Chats or Activity, kept per client while the app runs; Activity's dot follows the Runtime's run states.
@@ -101,10 +103,11 @@ export function Navigation({ selectedId, screen, onOpenMenu, onSwitchScreen, onN
 
   return (
     <>
+      {live.overlay}
       <div className="desktop-shell-navigation-header">
         <NavigationHeader
           title={<span className="ps-2">{app.productName}</span>}
-          actions={[{ key: "new", icon: <PlusIcon />, label: t("newChat"), shortcut: "CmdOrCtrl+N", onClick: onNew }]}
+          actions={[...(screen === "main" && /Mac/.test(navigator.platform) ? [live.action] : []), { key: "new", icon: <PlusIcon />, label: t("newChat"), shortcut: "CmdOrCtrl+N", onClick: onNew }]}
         />
       </div>
       <NavigationTabs

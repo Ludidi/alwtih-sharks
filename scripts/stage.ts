@@ -63,6 +63,13 @@ console.log(`bun -> ${bun}`)
 const engine = stageChatEngine({ triple, adapter: join(resources, "adapter"), binaries, licenses })
 const patched = patchSideChat(readFileSync(engine.adapter.entry, "utf8"), engine.adapter.version)
 writeFileSync(engine.adapter.entry, patched)
+const live = await Bun.build({
+  entrypoints: [join(root, "scripts/live/worker.ts")],
+  target: "bun",
+  outdir: join(resources, "adapter"),
+  naming: "sharks-live.mjs",
+})
+if (!live.success) throw new AggregateError(live.logs, "Sharks Live build failed")
 for (const sidecar of engine.codex.sidecars) {
   // Match ALwith U: preserve the vendor-signed Codex executables byte-for-byte.
   if (mac) await $`codesign --verify --strict ${sidecar.path}`.quiet()

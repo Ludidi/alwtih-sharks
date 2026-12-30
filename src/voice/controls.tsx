@@ -7,34 +7,19 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { client, useClient } from "../client"
 import { listen, recognizer } from "./speech"
+import { usePlatformAuth } from "../auth/store"
+import { claimVoice, releaseVoice, useVoiceOwner, errors } from "./voice-state"
+
 import { handsFree } from "./handsfree"
 import { realtime, type CallUI } from "./realtime"
 import type { Line } from "./transcript"
 
 type Mode = "dictate" | "chat" | "live"
 type Status = Parameters<CallUI["state"]>[0]
-type Operation = { controller: AbortController; finish?: () => void; call?: ReturnType<typeof realtime> }
-const errors: Record<string, [string, string]> = {
-  "not-allowed": [
-    "请在系统设置中允许麦克风和语音识别。",
-    "Allow microphone and speech recognition in system settings.",
-  ],
-  "service-not-allowed": ["系统听写未启用或不可用。", "System dictation is disabled or unavailable."],
-  "audio-capture": ["无法访问麦克风，请检查设备与权限。", "Check your microphone and permissions."],
-  "no-speech": ["没有听到语音。", "No speech detected."],
-  network: ["语音识别网络连接失败。", "Speech recognition network error."],
-  edited: ["草稿已更改，已停止听写。", "Draft changed. Dictation stopped."],
-  unsupported: ["当前系统不支持此语音功能。", "Voice mode unavailable on this system."],
-  connection: [
-    "实时通话失败，请检查连接及账号的语音权限。",
-    "Check your connection and account access to realtime voice.",
-  ],
-  timeout: ["实时通话连接超时。", "Realtime connection timed out."],
-  turn: ["语音问答已中断，请检查当前会话。", "Voice chat interrupted. Check the conversation."],
-  action: ["会话需要你确认，语音问答已结束。", "Voice chat ended for a pending action."],
-  busy: ["当前会话忙，请等待回复完成。", "Wait for the current response."],
-  playback: ["无法播放回答，请检查音频输出。", "Audio playback failed."],
-  "stop-failed": ["已关闭麦克风，未能确认服务端停止。", "Microphone closed. Server stop not confirmed."],
+type Operation = {
+  controller: AbortController
+  finish?: () => void
+  call?: Pick<ReturnType<typeof realtime>, "mute" | "interrupt">
 }
 export function VoiceActions({
   host,
@@ -50,8 +35,10 @@ export function VoiceActions({
   const l = (cn: string, en: string) => (zh ? cn : en)
   const ctx = useComposer()
   const { session, interruptRef } = ctx
+  const account = usePlatformAuth((s) => s.user?.user_uuid) ?? "local"
   const connected = useClient((s) => s.connection === "ready")
   const [menu, setMenu] = useState(false)
+  const occupied = useVoiceOwner((s) => !!s.owner)
   const [mode, setMode] = useState<Mode | null>(null)
   const [lines, setLines] = useState<Line[]>([])
   const [status, setStatus] = useState<Status>("connecting")
@@ -60,7 +47,7 @@ export function VoiceActions({
   const op = useRef<Operation | null>(null)
   const view = useRef<HTMLDivElement>(null)
   const bottom = useRef(true)
-  const ready = visible && connected && ctx.inputReady && !ctx.sending && !ctx.shellMode
+  const ready = !occupied && visible && connected && ctx.inputReady && !ctx.sending && !ctx.shellMode
   const canTalk = ready && session.state === "idle" && ctx.ready
   const state = {
     connecting: l("正在连接…", "Connecting…"),
@@ -76,7 +63,7 @@ export function VoiceActions({
       setMenu(false)
     }
     return stop
-  }, [visible, connected, session.attached, session.id])
+  }, [visible, connected, session.attached, session.id, account])
   useEffect(() => {
     const close = () => {
       if (document.hidden) stop()
@@ -101,6 +88,7 @@ export function VoiceActions({
   function start(kind: Mode) {
     if (op.current || !ready || (kind !== "dictate" && !canTalk)) return
     const controller = new AbortController()
+    if (!claimVoice(controller)) return
     const current: Operation = { controller }
     op.current = current
     setMode(kind)
@@ -116,9 +104,10 @@ export function VoiceActions({
     const lang = zh ? "zh-CN" : "en-US"
     function end(error?: string) {
       if (op.current !== current) {
-        if (error === "stop-failed") toast.error(l(...errors[error]))
+        if (error === "stop-failed" || error === "cleanup") toast.error(l(...errors[error]))
         return
       }
+      releaseVoice(controller)
       op.current = null
       setMode(null)
       setCalling(false)
@@ -269,6 +258,7 @@ export function VoiceActions({
                       type="button"
                       size="sm"
                       variant="ghost"
+
                       aria-pressed={muted}
                       onClick={() => {
                         op.current?.call?.mute(!muted)

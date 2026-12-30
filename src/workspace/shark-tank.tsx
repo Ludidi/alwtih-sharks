@@ -1,3 +1,4 @@
+import { LetterCard } from "./letter-card"
 import { PomodoroCard } from "./pomodoro-card"
 import "./shark-tank.css"
 import { useTankDrag } from "./tank-drag"
@@ -17,6 +18,7 @@ import {
   GitBranch,
   GripVertical,
   LayoutGrid,
+  Mail,
   ListChecks,
   MessageSquare,
   Plus,
@@ -64,6 +66,7 @@ const line =
   "flex min-h-9 w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left text-[13px] hover:bg-muted"
 const quiet = "text-xs text-muted-foreground"
 const icons = {
+  letter2026: Mail,
   pomodoro: Timer,
   heatmap: CalendarDays,
   tokens: ChartColumn,
@@ -200,6 +203,7 @@ function Dashboard({ zh, actions, leave, account }: Props & { account?: string }
   const locale = zh ? "zh-CN" : "en-US"
   const labels = zh
     ? {
+        letter2026: "2026 给自己的一封信",
         pomodoro: "番茄时钟",
         heatmap: "活跃热力图",
         tokens: "Token 用量",
@@ -211,6 +215,7 @@ function Dashboard({ zh, actions, leave, account }: Props & { account?: string }
         updates: "订阅动态",
       }
     : {
+        letter2026: "2026 · A letter to myself",
         pomodoro: "Pomodoro",
         heatmap: "Activity heatmap",
         tokens: "Token usage",
@@ -265,6 +270,7 @@ function Dashboard({ zh, actions, leave, account }: Props & { account?: string }
   const select = (row: SessionSummary) => leave(() => void actions.select(row))
   const empty = (text: string) => <p className={quiet + " my-auto text-center"}>{text}</p>
   const contents: Record<Widget, ReactNode> = {
+    letter2026: <LetterCard zh={zh} />,
     pomodoro: <PomodoroCard zh={zh} />,
     heatmap: <ActivityHeatmap zh={zh} today={localDate(now)} />,
     tokens: <TokenUsage zh={zh} today={localDate(now)} />,

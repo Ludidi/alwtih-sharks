@@ -1,4 +1,5 @@
 mod browser;
+mod live;
 mod awake;
 mod feed;
 mod weather;
@@ -65,6 +66,7 @@ pub fn run() {
             Ok(())
         })
         .manage(runtime::RuntimeState::default())
+        .manage(live::Live::default())
         .invoke_handler(tauri::generate_handler![
             awake::set_task_awake,
             browser::browser_action,
@@ -76,6 +78,12 @@ pub fn run() {
             terminal_paste::save_terminal_paste,
             runtime::codex_terminal_path,
             runtime::runtime_start,
+            live::live_begin,
+            live::live_permissions,
+            live::live_preferences,
+            live::live_frame,
+            live::live_message,
+            live::live_history,
             runtime::runtime_send
         ])
         .on_menu_event(|app, event| {

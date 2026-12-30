@@ -76,7 +76,7 @@ export async function watchRunStates(): Promise<() => void> {
   stopWatching?.()
   const navigation = sessionNavigationStore(sidebarClient)
   const watcher = observeRunStates(port, (sessions, source) => {
-    activity = launchActivity(activity, sessions.filter(s => !client.sideRows.has(s.sessionId)), performance.timeOrigin)
+    activity = launchActivity(activity, sessions.filter(s => !client.sideRows.has(s.sessionId) && !client.letterSessions.has(s.sessionId)), performance.timeOrigin)
     const completed = source === "event" ? completedTurns(client.state.runStates, sessions, performance.timeOrigin) : 0
     client.applyRunStates(sessions, source)
     notifyCompletion(completed)

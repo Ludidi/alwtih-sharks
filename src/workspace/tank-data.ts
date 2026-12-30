@@ -2,6 +2,7 @@ import type { SessionSummary } from "@alwith/module-chat/session-list"
 
 export const widgets = [
   "quota",
+  "letter2026",
   "heatmap",
   "pomodoro",
   "todos",
@@ -26,6 +27,9 @@ export function readTank(raw: string | null): TankPreferences {
     // Keep existing custom order and put the new timer by the task list on upgrade.
     if (!saved.includes("pomodoro") && saved.includes("todos")) {
       saved.splice(saved.indexOf("todos"), 0, "pomodoro")
+    }
+    if (!saved.includes("letter2026") && saved.includes("quota")) {
+      saved.splice(saved.indexOf("quota") + 1, 0, "letter2026")
     }
     const order = [...new Set([...saved, ...widgets])]
     const hidden = valid(value.hidden)

@@ -228,6 +228,7 @@ dependencies = [
  "alwith-store",
  "alwith-terminal",
  "block2",
+ "cc",
  "flate2",
  "keepawake",
  "log",

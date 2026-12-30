@@ -1,3 +1,4 @@
+import { LetterProvider } from "./letter-card"
 import { PomodoroProvider } from "./pomodoro-card"
 import { usePlatformAuth } from "../auth/store"
 import { ChevronDown } from "lucide-react"
@@ -62,18 +63,20 @@ export function SecondFloor({
           {zh ? modifier + " + 双指下滑返回" : modifier + " + swipe down to return"}
         </button>
         <PomodoroProvider key={timerKey} storageKey={timerKey} zh={zh}>
-          {visible && (
-            <SharkTank
-              zh={zh}
-              actions={actions}
-              leave={(action) => {
-                const floor = element.current
-                if (!floor?.open) return
-                floor.addEventListener("close", action, { once: true })
-                closeFloor(floor)
-              }}
-            />
-          )}
+          <LetterProvider>
+            {visible && (
+              <SharkTank
+                zh={zh}
+                actions={actions}
+                leave={(action) => {
+                  const floor = element.current
+                  if (!floor?.open) return
+                  floor.addEventListener("close", action, { once: true })
+                  closeFloor(floor)
+                }}
+              />
+            )}
+          </LetterProvider>
         </PomodoroProvider>
       </div>
     </dialog>,

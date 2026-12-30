@@ -18,6 +18,7 @@ export const boundary = [
 // The native thread store owns history and parentage. This registry only holds
 // currently discovered references so attached and temporary chats stay out of Chats.
 export class DidiClient extends CodexClient {
+  readonly letterSessions = new Set<string>()
   readonly sideRows = new Map<string, SideRow>()
   private readonly verifiedParents = new Set<string>()
   private readonly skipForkTitle = new Set<string>()
@@ -78,6 +79,18 @@ export class DidiClient extends CodexClient {
       operation,
       restore ? { ...options, systemPrompt: boundary } : options,
     )
+    if (operation.kind === "new" && options.meta?.sharksLetter) {
+      const codex = context._meta?.codex
+      if (!codex || typeof codex !== "object" || !("ephemeral" in codex) || codex.ephemeral !== true)
+        throw Error("Ephemeral session unavailable")
+      return {
+        ...context,
+        bind: async (id: string) => {
+          this.letterSessions.add(id)
+          await context.bind?.(id)
+        },
+      }
+    }
     if (operation.kind !== "fork" || (storage !== "attached" && storage !== "temporary")) return context
     if (context._meta?.didiSideChat !== storage) throw Error("Side Chat metadata unavailable")
     return {
@@ -96,7 +109,8 @@ export class DidiClient extends CodexClient {
   }
 
   protected override listSession(summary: SessionSummary) {
-    if (!this.sideRows.has(summary.sessionId)) super.listSession(summary)
+    if (!this.letterSessions.has(summary.sessionId) && !this.sideRows.has(summary.sessionId))
+      super.listSession(summary)
   }
 
   override async renameSession(id: string, name: string) {

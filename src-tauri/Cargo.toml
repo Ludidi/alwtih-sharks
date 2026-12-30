@@ -16,6 +16,7 @@ path = "src/main.rs"
 hasgard-testing = ["dep:tauri-plugin-hasgard"]
 
 [build-dependencies]
+cc = "1.0"
 tauri-build = { version = "3.0.0-alpha.5", features = [] }
 
 [dependencies]

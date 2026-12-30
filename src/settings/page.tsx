@@ -1,3 +1,5 @@
+import { LiveSettings } from "./live"
+import { LiveIcon } from "../voice/live-icon"
 import { WeatherSettings } from "./weather"
 import { AquariumSettings } from "./aquarium"
 import { errorMessage } from "../error-message"
@@ -64,6 +66,7 @@ export function SettingsPage() {
     { id: "editor", label: i18n.language.startsWith("zh") ? "编辑器" : "Editor", icon: CodeXmlIcon },
     { id: "terminal", label: i18n.language.startsWith("zh") ? "终端" : "Terminal", icon: SquareTerminalIcon },
     { id: "trackpad", label: i18n.language.startsWith("zh") ? "触控板" : "Trackpad", icon: TouchpadIcon },
+    ...(/Mac/.test(navigator.platform) ? [{ id: "sharks-live", label: "Sharks Live", icon: LiveIcon }] : []),
     { id: "weather", label: i18n.language.startsWith("zh") ? "天气" : "Weather", icon: CloudSunIcon },
     { id: "aquarium", label: i18n.language.startsWith("zh") ? "像素鱼缸" : "Aquarium", icon: FishIcon },
     { id: "about", label: labels.about, icon: InfoIcon }
@@ -98,6 +101,8 @@ export function SettingsPage() {
         ) : null
       case "appearance":
         return <AppearanceSection language={i18n.language} />
+      case "sharks-live":
+        return <LiveSettings key={user?.user_uuid} account={user?.user_uuid ?? "local"} zh={i18n.language.startsWith("zh")} />
       case "weather":
         return <WeatherSettings zh={i18n.language.startsWith("zh")} />
       case "aquarium":

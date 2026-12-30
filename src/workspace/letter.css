@@ -1,0 +1,188 @@
+.tank-track [data-widget="letter2026"] {
+  position: relative;
+  background: linear-gradient(150deg, #498dff12, transparent 60%, #ffb15512), var(--background);
+}
+.letter-button {
+  display: flex;
+  flex: 1;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 10px;
+  text-align: center;
+}
+.letter-button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 1rem;
+}
+.letter-button > span {
+  max-width: 260px;
+  text-wrap: balance;
+}
+.letter-envelope {
+  width: 94px;
+  height: 75px;
+  transition: transform 0.28s ease;
+}
+.letter-flap {
+  transform-origin: 20px 10px;
+  transition: transform 120ms ease-in;
+}
+.letter-flap-back {
+  transform: scaleY(0);
+  transition-delay: 140ms;
+}
+.letter-flap-front {
+  transition-delay: 260ms;
+}
+.letter-note {
+  transition: transform 150ms ease-in;
+}
+.letter-button:is(:hover, :focus-visible) .letter-envelope {
+  transform: translateY(-4px);
+}
+.letter-button:is(:hover, :focus-visible) .letter-flap-front,
+.letter-envelope[data-open="true"] .letter-flap-front {
+  transform: scaleY(0);
+  transition-delay: 0s;
+}
+.letter-button:is(:hover, :focus-visible) .letter-flap-back,
+.letter-envelope[data-open="true"] .letter-flap-back {
+  transform: scaleY(1);
+  transition: transform 120ms ease-out 120ms;
+}
+.letter-button:is(:hover, :focus-visible) .letter-note,
+.letter-envelope[data-open="true"] .letter-note {
+  transform: translateY(-7px);
+  transition: transform 180ms ease-out 230ms;
+}
+.year-letter[open] {
+  display: flex;
+  margin: auto;
+  width: min(600px, 92vw);
+  height: min(740px, 88vh);
+  background: transparent;
+  color: var(--foreground);
+  overflow: visible;
+  padding: 0;
+  border: 0;
+}
+.year-letter::backdrop {
+  background: color-mix(in srgb, var(--background) 65%, #18243438);
+  backdrop-filter: blur(12px);
+}
+.year-letter button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.year-letter button:hover {
+  background: var(--muted);
+}
+.year-letter button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.letter-paper {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: #352f27;
+  background: #fffbf2;
+  padding: clamp(22px, 5vw, 52px);
+  border-radius: 8px;
+  font:
+    16px/2 "Songti SC",
+    "STSong",
+    "SimSun",
+    Georgia,
+    serif;
+  box-shadow: 0 14px 50px #20160219;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.letter-writing {
+  display: flex;
+  align-items: end;
+  animation: letter-bob 1.5s ease-in-out infinite;
+}
+.letter-pen {
+  position: relative;
+  display: inline-block;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  user-select: none;
+}
+.letter-pen svg {
+  position: absolute;
+  left: 1px;
+  bottom: -2px;
+  color: #315a97;
+  transform-origin: bottom left;
+}
+@keyframes letter-bob {
+  50% {
+    transform: translateY(-6px) rotate(-4deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .letter-writing {
+    animation: none;
+  }
+  .letter-envelope,
+  .letter-note,
+  .letter-flap {
+    transition: none;
+  }
+}
+.letter-writing > :last-child {
+  margin-inline-start: -5px;
+  color: #315a97;
+  transform-origin: bottom left;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .letter-pen svg {
+    animation: letter-stroke 650ms ease-in-out infinite;
+  }
+  .letter-writing > :last-child {
+    animation: letter-pencil 0.6s ease-in-out infinite alternate;
+  }
+  .letter-paper {
+    animation: letter-unfold 0.45s ease-out both;
+  }
+}
+@keyframes letter-stroke {
+  0%, 100% { transform: rotate(-9deg); }
+  25% { transform: translate(2px, -3px) rotate(4deg); }
+  50% { transform: translate(3px, 0) rotate(-6deg); }
+  75% { transform: translate(4px, -2px) rotate(6deg); }
+}
+@keyframes letter-pencil {
+  from {
+    transform: rotate(-15deg);
+  }
+  to {
+    transform: translateX(6px) rotate(12deg);
+  }
+}
+@keyframes letter-unfold {
+  from {
+    opacity: 0;
+    transform: translateY(35px);
+    clip-path: inset(35% 0 20%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    clip-path: inset(0);
+  }
+}
